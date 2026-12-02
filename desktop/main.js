@@ -586,12 +586,40 @@ function devShot() {
     theme: process.env.MUSICWIN_THEME || 'cover',
     colorScheme: process.env.MUSICWIN_COLORS || 'dark',
     appear: 'always',
+    ...(process.env.MUSICWIN_LANG ? { lang: process.env.MUSICWIN_LANG } : {}),
   };
   setTimeout(async () => {
     const img = await win.webContents.capturePage();
     fs.writeFileSync(SHOT, img.toPNG());
     app.quit();
   }, Number(process.env.MUSICWIN_WAIT) || 4500);
+}
+
+// MUSICWIN_DEMO=1 (with MUSICWIN_SHOT): an invented track and cover instead of the real players,
+// for the pictures of the website
+function startDemo() {
+  const cover = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1055"/><stop offset=".55" stop-color="#d4418e"/><stop offset="1" stop-color="#ff9a5a"/></linearGradient>
+      <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1c71"/><stop offset="1" stop-color="#120a2a"/></linearGradient>
+    </defs>
+    <rect width="600" height="600" fill="url(#sky)"/>
+    <circle cx="300" cy="350" r="120" fill="#ffd08a" opacity=".95"/>
+    <rect y="380" width="600" height="220" fill="url(#sea)"/>
+    <g fill="#ffd08a" opacity=".55"><rect x="200" y="400" width="200" height="6" rx="3"/><rect x="230" y="425" width="140" height="5" rx="2.5"/><rect x="260" y="448" width="80" height="4" rx="2"/></g>
+  </svg>`;
+  onMediaArt({ key: 'demo', mime: 'image/svg+xml', data: Buffer.from(cover).toString('base64') });
+  onMediaState({
+    current: 'demo',
+    sessions: [{
+      id: 'demo', aumid: 'Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic', app: '',
+      title: 'Luci sul lungomare', artist: 'Aurora Vale', album: 'Estate notturna', albumArtist: 'Aurora Vale',
+      track: 3, type: 'music', art: 'demo', status: 'playing',
+      canPlay: true, canPause: true, canToggle: true, canNext: true, canPrev: true, canSeek: true,
+      canShuffle: true, canRepeat: true, shuffle: false, repeat: 'none',
+      duration: 214, position: 83, updated: Date.now(),
+    }],
+  });
 }
 
 if (!SHOT && !app.requestSingleInstanceLock()) {
@@ -662,6 +690,10 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     createWindow();
     createDesktopKeeper({ getWindow: () => win, isAlwaysOnTop: () => !!config.alwaysOnTop });
 
+    if (SHOT && process.env.MUSICWIN_DEMO) {
+      win.webContents.once('did-finish-load', () => setTimeout(startDemo, 800));
+      return;
+    }
     helperOk = fs.existsSync(helperPath());
     media = createMedia({ exePath: helperPath(), onState: onMediaState, onArt: onMediaArt });
   });
