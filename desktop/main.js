@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, screen, dialog, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, screen, dialog, Notification, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const i18n = require('./i18n');
@@ -24,6 +24,7 @@ const APPEAR = ['always', 'media', 'playing'];
 const CLARITY_STEPS = [100, 85, 70, 50, 30];
 const HIDE_PAUSED_MS = 30 * 1000;
 const HIDE_GONE_MS = 2500; // some players drop their session for a moment between tracks
+const DONATE_URL = 'https://paypal.me/Tcheat';
 const COMMANDS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'shuffle', 'repeat'];
 
 const configPath = () => path.join(app.getPath('userData'), 'config.json');
@@ -501,6 +502,7 @@ function menuTemplate(fromTray) {
     { label: t('resetPos'), click: () => setBounds(fitOnScreen({ ...defaultPosition(), ...SIZES[currentSize()] })) },
     { type: 'separator' },
     ...(updater?.enabled && !ready ? [{ label: t('checkUpdates'), click: () => updater.check(true) }] : []),
+    { label: t('support'), click: () => shell.openExternal(DONATE_URL) },
     { label: t('about'), click: showAbout },
     { label: t('quit'), click: () => app.quit() },
   ];
