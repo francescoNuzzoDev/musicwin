@@ -117,14 +117,152 @@
   }
 
   function showPosition(pos, duration) {
-    const pct = duration > 0 ? Math.min(Math.max(pos / duration, 0), 1) * 100 : 0;
-    $('fill').style.width = `${pct}%`;
-    $('knob').style.left = `${pct}%`;
+    wave.target = duration > 0 ? Math.min(Math.max(pos / duration, 0), 1) : 0;
+    wakeWave();
     $('tPos').textContent = fmtTime(pos);
     $('tDur').textContent = fmtTime(duration);
     $('bar').setAttribute('aria-valuenow', String(Math.round(pos)));
   }
   setInterval(tick, 250);
+
+  // ---------- progress: a Material 3 Expressive wave ----------
+  // The part already heard is a wave that runs while the music plays and flattens in pause,
+  // then a gap, the rest as a flat track and a dot where it ends; a pill-shaped handle under
+  // the pointer. While it plays the position is read from the clock at every frame, so it glides;
+  // a jump (seek, new track) is eased; a drag is followed at once. The loop stops when all is still.
+  const WAVELENGTH = 26; // px
+  const AMPLITUDE = 2.6; // px
+  const SPEED = 0.9; // waves per second
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const wave = { target: 0, frac: 0, amp: 0, phase: 0, handle: 0, hover: false, raf: 0, last: 0, colors: null };
+  const waveEl = $('wave');
+  const waveCtx = waveEl.getContext('2d');
+
+  function wakeWave() {
+    if (wave.raf) return;
+    wave.last = performance.now();
+    wave.raf = requestAnimationFrame(waveFrame);
+  }
+
+  function waveColors() {
+    const cs = getComputedStyle($('bar'));
+    wave.colors = { active: cs.getPropertyValue('--active').trim() || '#9dbbff', track: cs.getPropertyValue('--track').trim() || 'rgba(255,255,255,.2)' };
+  }
+
+  const ease = (from, to, dt, rate) => from + (to - from) * (1 - Math.exp(-dt * rate));
+
+  function waveFrame(now) {
+    wave.raf = 0;
+    const dt = Math.min((now - wave.last) / 1000, 0.1);
+    wave.last = now;
+    const small = body.classList.contains('size-small');
+    const playing = !!session && body.classList.contains('playing');
+
+    let target = wave.target;
+    if (playing && !dragging && base.duration > 0) target = Math.min(position() / base.duration, 1);
+    const jump = base.duration > 0 ? Math.abs(target - wave.frac) * base.duration > 1.5 : false;
+    wave.frac = dragging || !jump ? target : ease(wave.frac, target, dt, 9);
+
+    const ampTarget = playing && !small && !reduceMotion.matches ? AMPLITUDE : 0;
+    wave.amp = ease(wave.amp, ampTarget, dt, 5);
+    if (Math.abs(wave.amp - ampTarget) < 0.02) wave.amp = ampTarget;
+    if (wave.amp > 0) wave.phase = (wave.phase + dt * SPEED * 2 * Math.PI) % (2 * Math.PI);
+
+    const bar = $('bar');
+    const handleTarget = !small && canSeek() && (wave.hover || dragging || bar.matches(':focus-visible')) ? 1 : 0;
+    wave.handle = ease(wave.handle, handleTarget, dt, 16);
+    if (Math.abs(wave.handle - handleTarget) < 0.01) wave.handle = handleTarget;
+
+    drawWave(small);
+    const still = !playing && wave.frac === target && wave.amp === ampTarget && wave.handle === handleTarget;
+    if (!still) wave.raf = requestAnimationFrame(waveFrame);
+  }
+
+  function drawWave(small) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = waveEl.clientWidth;
+    const H = waveEl.clientHeight;
+    if (!W || !H) return;
+    if (waveEl.width !== Math.round(W * dpr) || waveEl.height !== Math.round(H * dpr)) {
+      waveEl.width = Math.round(W * dpr);
+      waveEl.height = Math.round(H * dpr);
+    }
+    if (!wave.colors) waveColors();
+    const c = waveCtx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const { active, track } = wave.colors;
+
+    if (small) {
+      // A thin line along the bottom edge
+      c.fillStyle = track;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = active;
+      c.fillRect(0, 0, W * wave.frac, H);
+      return;
+    }
+
+    const sw = 4; // track thickness
+    const r = sw / 2;
+    const mid = H / 2;
+    const x0 = r;
+    const x1 = W - r;
+    const xe = x0 + (x1 - x0) * wave.frac;
+    const gap = 4 + wave.handle * 8; // around the handle, the gap grows
+    c.lineWidth = sw;
+    c.lineCap = 'round';
+
+    // Heard: the wave
+    const aEnd = xe - gap / 2 - r;
+    if (aEnd > x0) {
+      const k = (2 * Math.PI) / WAVELENGTH;
+      c.beginPath();
+      for (let x = x0; x <= aEnd; x += 1) {
+        // the wave grows in over its first length, so the start stays on the line
+        const y = mid + wave.amp * Math.min(1, (x - x0) / WAVELENGTH) * Math.sin(k * x - wave.phase);
+        if (x === x0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.lineTo(aEnd, mid + wave.amp * Math.min(1, (aEnd - x0) / WAVELENGTH) * Math.sin(k * aEnd - wave.phase));
+      c.strokeStyle = active;
+      c.stroke();
+    }
+
+    // Still to come: a flat track, and a dot where it ends
+    const tStart = xe + gap / 2 + r;
+    if (tStart < x1) {
+      c.beginPath();
+      c.moveTo(tStart, mid);
+      c.lineTo(x1, mid);
+      c.strokeStyle = track;
+      c.stroke();
+      if (x1 - tStart > sw * 2) {
+        c.beginPath();
+        c.arc(x1, mid, r * 0.8, 0, 2 * Math.PI);
+        c.fillStyle = active;
+        c.fill();
+      }
+    }
+
+    // The handle, under the pointer
+    if (wave.handle > 0) {
+      const hh = H * (0.55 + 0.45 * wave.handle);
+      c.globalAlpha = wave.handle;
+      c.fillStyle = active;
+      c.beginPath();
+      c.roundRect(xe - 2, mid - hh / 2, 4, hh, 2);
+      c.fill();
+      c.globalAlpha = 1;
+    }
+  }
+
+  new ResizeObserver(wakeWave).observe(waveEl);
+  // The colours follow the theme and the cover's accent
+  new MutationObserver(() => {
+    wave.colors = null;
+    wakeWave();
+  }).observe(body, { attributes: true, attributeFilter: ['class', 'style'] });
+  reduceMotion.addEventListener('change', wakeWave);
 
   // ---------- cover: image, glass behind it, accent color ----------
 
@@ -260,6 +398,14 @@
     dragging = false;
     bar.classList.remove('dragging');
   });
+  const hover = (on) => () => {
+    wave.hover = on;
+    wakeWave();
+  };
+  bar.addEventListener('pointerenter', hover(true));
+  bar.addEventListener('pointerleave', hover(false));
+  bar.addEventListener('focus', wakeWave);
+  bar.addEventListener('blur', wakeWave);
   bar.addEventListener('keydown', (e) => {
     if (!canSeek()) return;
     const step = { ArrowLeft: -5, ArrowRight: 5, PageDown: -30, PageUp: 30 }[e.key];

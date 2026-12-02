@@ -116,26 +116,12 @@ button { font: inherit; color: inherit; }
 .progress { grid-area: prog; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .time { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; min-width: 30px; }
 .time:last-child { text-align: right; }
-.bar { position: relative; flex: 1; height: 16px; display: flex; align-items: center; cursor: pointer; outline: none; }
-.rail { position: relative; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); overflow: hidden; transition: height 0.12s; }
-.fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: var(--accent); }
-.knob {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 11px;
-  height: 11px;
-  margin: -5.5px 0 0 -5.5px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  transform: scale(0);
-  transition: transform 0.12s;
-}
-.bar:hover .rail, .bar.dragging .rail { height: 6px; }
-.bar:hover .knob, .bar.dragging .knob, .bar:focus-visible .knob { transform: scale(1); }
+/* Material 3 Expressive: the part already heard is a wave that runs while the music plays and
+   lies flat in pause, a gap, the rest as a flat track, a dot where the track ends; under the
+   pointer a pill-shaped handle. Drawn on a canvas by player.js, in these colours: */
+.bar { position: relative; flex: 1; height: 18px; cursor: pointer; outline: none; --active: var(--accent); --track: rgba(255, 255, 255, 0.18); }
+.wave { position: absolute; inset: 0; width: 100%; height: 100%; }
 .no-seek .bar { cursor: default; }
-.no-seek .knob { display: none; }
 .no-time .progress { visibility: hidden; }
 
 /* Controls */
@@ -189,9 +175,7 @@ button { font: inherit; color: inherit; }
 .size-small .ctl.play { width: 40px; height: 40px; }
 /* a thin bar along the bottom edge */
 .size-small .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
-.size-small .bar { height: 3px; }
-.size-small .rail { height: 3px !important; border-radius: 0; background: rgba(255, 255, 255, 0.1); }
-.size-small .knob { display: none; }
+body.size-small .bar { height: 3px; --track: rgba(255, 255, 255, 0.1); }
 .size-small.idle .controls { display: none; }
 
 /* ---------- medium: 410 × 168 ---------- */
@@ -293,8 +277,7 @@ body.theme-glass {
   text-shadow: none;
   box-shadow: inset 0 1px 0 #fff, 0 3px 14px var(--accent-glow, rgba(157, 187, 255, 0.4));
 }
-.theme-glass .rail { background: rgba(255, 255, 255, 0.24); }
-.theme-glass .fill { background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), var(--accent)); box-shadow: 0 0 8px var(--accent-glow, transparent); }
+.theme-glass .bar { --track: rgba(255, 255, 255, 0.26); }
 .theme-glass .art-wrap { box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38); }
 
 /* Transparent theme: the window itself is see-through */
@@ -312,7 +295,7 @@ body.light {
   --faint: #8c8c9a;
   --hover: rgba(0, 0, 0, 0.06);
 }
-.light .rail { background: rgba(0, 0, 0, 0.12); }
+.light .bar { --active: var(--accent-dark, #2f5fd6); --track: rgba(0, 0, 0, 0.12); }
 .light .src { background: rgba(0, 0, 0, 0.06); }
 .light .src:hover { background: rgba(0, 0, 0, 0.1); }
 .light .ctl.play { color: #fff; }
@@ -331,8 +314,7 @@ body.theme-glass.light {
     rgba(250, 250, 255, var(--glass-tint, 0.5));
 }
 .theme-glass.light .ctl.play { background: #15151c; color: #fff; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18); }
-.theme-glass.light .rail { background: rgba(0, 0, 0, 0.14); }
-.theme-glass.light .fill { background: var(--accent-dark, #2f5fd6); box-shadow: none; }
+.theme-glass.light .bar { --track: rgba(0, 0, 0, 0.14); }
 .theme-glass.light .ctl.aux.on { color: var(--accent-dark, #2f5fd6); }
 .theme-glass.light .eq i { background: var(--accent-dark, #2f5fd6); }
 .theme-glass.light .src { background: rgba(255, 255, 255, 0.45); }
