@@ -35,7 +35,7 @@
 MusicWin is a small widget that lives on your desktop and turns on by itself when music starts.
 
 - **Any player** – it shows every app in the Windows media flyout (the one that opens with the volume keys): Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Windows Media Player, VLC, foobar2000, MusicBee, AIMP, YouTube and SoundCloud in the browser. So your downloaded music too.
-- **Every control** – previous, play/pause, next, shuffle, repeat, and a bar you can drag to move through the track.
+- **Every control** – previous, play/pause, next, shuffle, repeat, and a bar you can drag to move through the track. Click the cover or the title to jump to the player: the Spotify window, or the browser tab where YouTube is playing.
 - **Three sizes** – small, medium or large, with four themes: glass over the cover, glass over the wallpaper, transparent, opaque. The accent colour comes from the cover.
 - **There when you want it** – only while music plays, while a player is open, or always. It stays on the desktop even with Win+D.
 - **Set up in a minute** – a short setup on first start: language, size, theme, start with Windows.
@@ -54,7 +54,7 @@ MusicWin is a small widget that lives on your desktop and turns on by itself whe
 
 Prefer not to install? Use **`MusicWin-Portable-x.y.z.exe`** (it doesn't update itself).
 
-**Tips:** drag the widget to move it · right-click it for size, theme, when it appears, *Always on top*, *Start with Windows* · click the taskbar icon to show or hide it by hand.
+**Tips:** drag the widget to move it · click the cover or title to open the player · right-click it for size, theme, when it appears, *Always on top*, *Start with Windows* · click the taskbar icon to show or hide it by hand.
 
 Requires Windows 10 (version 2004) or Windows 11.
 
@@ -83,7 +83,7 @@ Open an [issue](https://github.com/francescoNuzzoDev/musicwin/issues).
 **MusicWin** porta sul desktop di Windows la musica che stai ascoltando: copertina, titolo e comandi in un widget di vetro, che si accende da solo quando parte un brano.
 
 - **Qualsiasi player** – tutte le app del pannello multimediale di Windows: Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Lettore multimediale, VLC, foobar2000, MusicBee, AIMP, YouTube e SoundCloud nel browser. Quindi anche la musica scaricata.
-- **Tutti i comandi** – precedente, play/pausa, successivo, casuale, ripeti e la barra per spostarsi nel brano.
+- **Tutti i comandi** – precedente, play/pausa, successivo, casuale, ripeti e la barra per spostarsi nel brano. Clic sulla copertina o sul titolo per aprire il player: la finestra di Spotify, o la scheda del browser dove suona YouTube.
 - **Tre dimensioni e quattro temi** – il colore d'accento viene dalla copertina.
 - **Compare quando serve** – solo mentre suona, quando c'è un player aperto o sempre. Resta anche con Win+D.
 - **Si configura al primo avvio** e **si aggiorna da solo**.

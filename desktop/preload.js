@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('widget', {
   getSize: () => ipcRenderer.invoke('get-size'),
   onSize: (cb) => ipcRenderer.on('size', (_e, size) => cb(size)),
   sourceMenu: () => ipcRenderer.send('source-menu'),
+  openSource: () => ipcRenderer.send('open-source'),
   contextMenu: () => ipcRenderer.send('context-menu'),
   dragStart: () => ipcRenderer.send('drag', 'start'),
   dragMove: () => ipcRenderer.send('drag', 'move'),

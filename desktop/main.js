@@ -295,6 +295,28 @@ function removeWindowBorder(w) {
   }
 }
 
+// Only the app that got the last input (the widget, just clicked) may bring a window to the
+// front: it lends that right to the helper, which brings the player forward
+let allowForeground;
+function lendForeground(pid) {
+  try {
+    if (!allowForeground) {
+      const koffi = require('koffi');
+      allowForeground = koffi.load('user32.dll').func('int __stdcall AllowSetForegroundWindow(uint32_t pid)');
+    }
+    allowForeground(pid);
+  } catch (err) {
+    console.error('foreground', err); // the helper falls back on its own
+  }
+}
+
+function openSource() {
+  if (!shown || !media) return;
+  const pid = media.pid();
+  if (pid) lendForeground(pid);
+  media.send({ cmd: 'focus', id: shown.id });
+}
+
 function setBounds(b) {
   // Size changes are refused while the window is not resizable
   win.setResizable(true);
@@ -742,6 +764,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
         saveConfig();
       }
     });
+    ipcMain.on('open-source', openSource);
     ipcMain.on('source-menu', () => Menu.buildFromTemplate(sourceItems()).popup({ window: win }));
     ipcMain.on('command', (_e, cmd, extra) => {
       if (!shown || !COMMANDS.includes(cmd)) return;

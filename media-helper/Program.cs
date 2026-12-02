@@ -7,6 +7,7 @@
 //   {"cmd":"toggle"|"play"|"pause"|"next"|"prev","id":"<id>"}
 //   {"cmd":"seek","id":"<id>","position":<seconds>}
 //   {"cmd":"shuffle","id":"<id>","on":true}  {"cmd":"repeat","id":"<id>","mode":"none"|"track"|"list"}
+//   {"cmd":"focus","id":"<id>"}   brings the player's window (in a browser: its tab) to the front
 // The helper exits when stdin closes (the app quit or crashed).
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -349,6 +350,12 @@ static class Program
                 lock (Sessions)
                 {
                     if (!Sessions.TryGetValue(id, out t)) continue;
+                }
+                if (cmd == "focus")
+                {
+                    string aumid = t.Aumid, title = t.Title;
+                    Task.Run(() => Focus.Run(aumid, title)).ContinueWith(r => { if (r.Exception != null) Log(r.Exception); });
+                    continue;
                 }
                 var s = t.Session;
                 Task<bool> op = cmd switch

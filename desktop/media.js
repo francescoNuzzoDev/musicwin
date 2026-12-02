@@ -47,6 +47,7 @@ function createMedia({ exePath, onState, onArt }) {
   start();
   return {
     send,
+    pid: () => proc?.pid,
     stop() {
       stopped = true;
       if (proc) {

@@ -35,6 +35,7 @@
       setText('artist', state && !state.helperOk ? '' : S.nothingHint);
       artKey = null;
       setArt(null);
+      $('artWrap').removeAttribute('title');
       fitTitle();
       return;
     }
@@ -42,6 +43,7 @@
     setText('artist', [s.artist || s.albumArtist, s.album && s.album !== s.title ? s.album : ''].filter(Boolean).join(' — '));
     $('srcName').textContent = s.app;
     $('src').title = `${S.source}: ${s.app}`;
+    $('artWrap').title = S.openSource.replace('{app}', s.app);
     $('src').querySelector('.chev').style.display = (state?.sessions.length || 0) > 1 ? '' : 'none';
 
     const playing = s.status === 'playing';
@@ -271,23 +273,33 @@
 
   // Move the widget by dragging anywhere but the buttons and the bar. The main process
   // follows the cursor; the pointer capture keeps the moves coming outside the window.
+  // A click that does not move, on the cover or the title, opens the player instead.
   let moving = false;
+  let press = null;
   const panel = $('panel');
   panel.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.target.closest('button, .bar')) return;
     moving = true;
+    press = { x: e.screenX, y: e.screenY, opens: !!e.target.closest('.art-wrap, .info') };
     panel.setPointerCapture(e.pointerId);
     window.widget.dragStart();
   });
-  panel.addEventListener('pointermove', () => {
-    if (moving) window.widget.dragMove();
+  panel.addEventListener('pointermove', (e) => {
+    if (!moving) return;
+    if (press && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 4) press.opens = false;
+    window.widget.dragMove();
   });
   const stopMoving = () => {
     if (!moving) return;
     moving = false;
     window.widget.dragEnd();
   };
-  panel.addEventListener('pointerup', stopMoving);
+  panel.addEventListener('pointerup', (e) => {
+    const opens = press?.opens && session && Math.hypot(e.screenX - press.x, e.screenY - press.y) <= 4;
+    press = null;
+    stopMoving();
+    if (opens) window.widget.openSource();
+  });
   panel.addEventListener('pointercancel', stopMoving);
   panel.addEventListener('lostpointercapture', stopMoving);
 

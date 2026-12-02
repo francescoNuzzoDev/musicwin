@@ -9,6 +9,8 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <Nullable>enable</Nullable>
+    <!-- LibraryImport and source-generated COM (UI Automation, to bring a browser tab forward) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MusicWin.Media</AssemblyName>
     <RootNamespace>MusicWin.Media</RootNamespace>
