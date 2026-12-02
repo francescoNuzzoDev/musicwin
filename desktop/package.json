@@ -1,6 +1,6 @@
 {
   "name": "musicwin",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "MusicWin – widget musicale in vetro per Windows 11",
   "main": "main.js",
   "scripts": {
