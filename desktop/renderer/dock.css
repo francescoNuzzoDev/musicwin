@@ -1,5 +1,6 @@
-/* The dock over fullscreen apps. Dark and opaque enough to read over any video:
-   no glass here (the wallpaper behind a fullscreen app is not what shows through). */
+/* The dock over fullscreen apps. Dark and opaque enough to read over any video: no glass
+   here (the wallpaper behind a fullscreen app is not what shows through), but the cover,
+   much blurred and darkened, colours it as it does the widget. */
 :root {
   --fg: #ececf1;
   --muted: #a3a3b2;
@@ -21,6 +22,21 @@ html, body {
 }
 
 .idle .puck, .idle .pill { display: none; }
+
+/* Behind the circle and the pill: the cover, blurred and darkened (none: the dark surface) */
+.bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.bg-art {
+  position: absolute;
+  inset: -30%;
+  width: 160%;
+  height: 160%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.6) brightness(0.5);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.bg-art.ready { opacity: 1; }
+.text, .ctl { position: relative; }
 
 /* The ring around the cover is the progress bar: drawn from the top, clockwise */
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }

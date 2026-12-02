@@ -10,7 +10,7 @@
   // Position: the player reports it with a timestamp; in between we count from there
   let base = { position: 0, at: 0, duration: 0, playing: false };
 
-  const cover = window.createCover({ images: [...document.querySelectorAll('.cover')] });
+  const cover = window.createCover({ images: [...document.querySelectorAll('.cover, .bg-art')] });
 
   // ---------- the ring ----------
 
