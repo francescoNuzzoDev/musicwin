@@ -21,6 +21,7 @@
   <a href="https://github.com/francescoNuzzoDev/musicwin/releases/latest"><img src="https://img.shields.io/github/v/release/francescoNuzzoDev/musicwin?label=version&color=17151b" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-17151b" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/price-free-b8325f" alt="Free">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17151b" alt="MIT license"></a>
 </p>
 
 <p align="center">
@@ -69,6 +70,10 @@ MusicWin is free and ad-free. If you enjoy it, you can [**buy me a coffee on Pay
 
 Open an [issue](https://github.com/francescoNuzzoDev/musicwin/issues).
 
+## License
+
+[MIT](LICENSE) – free to use, modify and share, keeping the copyright notice.
+
 ---
 
 <a id="italiano"></a>
@@ -86,6 +91,8 @@ Open an [issue](https://github.com/francescoNuzzoDev/musicwin/issues).
 **Installazione:** scarica **`MusicWin-Setup-x.y.z.exe`** dall'[ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) e aprilo. Se compare SmartScreen: **Ulteriori informazioni → Esegui comunque**. Preferisci non installare? C'è la versione portable.
 
 **Ti piace?** MusicWin è gratuito e senza pubblicità: puoi [**offrirmi un caffè con PayPal ♥**](https://paypal.me/Tcheat).
+
+**Licenza:** [MIT](LICENSE), libera da usare, modificare e condividere.
 
 **Privacy:** nessun account, nessun server, impostazioni solo sul tuo PC. [Informativa completa](https://musicwin.theblackmesa.xyz/privacy/).
 

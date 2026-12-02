@@ -8,8 +8,8 @@
     "start": "electron .",
     "dist": "npm run helper && electron-builder --win"
   },
-  "author": "MusicWin",
-  "license": "ISC",
+  "author": "Francesco Nuzzo",
+  "license": "MIT",
   "dependencies": {
     "electron-updater": "^6.8.11",
     "koffi": "^2.16.4"
