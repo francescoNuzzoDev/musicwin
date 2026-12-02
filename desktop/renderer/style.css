@@ -1,0 +1,341 @@
+:root {
+  --bg: #18181e;
+  --line: rgba(255, 255, 255, 0.08);
+  --fg: #ececf1;
+  --muted: #9a9aa8;
+  --faint: #6e6e7e;
+  --accent: #9dbbff;
+  --hover: rgba(255, 255, 255, 0.1);
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+  font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color: var(--fg);
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; }
+
+/* ===================== Layout: one grid, three sizes ===================== */
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  overflow: hidden;
+  background: var(--bg);
+  /* Moved by player.js, not with -webkit-app-region: on a drag region Windows keeps the
+     right click for itself and the menu would never open */
+}
+.src, .ctl { position: relative; z-index: 2; }
+.bar { z-index: 2; }
+
+.art-wrap {
+  grid-area: art;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(157, 187, 255, 0.35), rgba(247, 118, 142, 0.3));
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.art.ready { opacity: 1; }
+.art-ph { position: absolute; inset: 0; display: grid; place-items: center; }
+.art-ph svg { width: 42%; height: 42%; fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.info { grid-area: info; min-width: 0; align-self: center; }
+.title {
+  overflow: hidden;
+  white-space: nowrap;
+  font: 600 15px/1.3 "Segoe UI Variable Display", "Segoe UI", sans-serif;
+}
+.title span { display: inline-block; }
+.title:not(.marquee) span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+.title.marquee {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent);
+}
+.title.marquee span { animation: marquee var(--dur, 10s) ease-in-out infinite; }
+@keyframes marquee {
+  0%, 18% { transform: translateX(0); }
+  70%, 82% { transform: translateX(var(--shift)); }
+  100% { transform: translateX(0); }
+}
+.artist { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+
+/* Source app: name, a little equalizer while playing, menu to switch app */
+.src {
+  grid-area: src;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 7px 3px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.src:hover { background: rgba(255, 255, 255, 0.16); color: var(--fg); }
+.src-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.eq { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px; flex: none; }
+.eq i { width: 2.5px; height: 30%; border-radius: 1px; background: var(--accent); }
+.playing .eq i { animation: eq 0.9s ease-in-out infinite; }
+.playing .eq i:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.75s; }
+.playing .eq i:nth-child(3) { animation-delay: -0.55s; animation-duration: 1.05s; }
+@keyframes eq { 0%, 100% { height: 25%; } 50% { height: 100%; } }
+
+/* Progress */
+.progress { grid-area: prog; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.time { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; min-width: 30px; }
+.time:last-child { text-align: right; }
+.bar { position: relative; flex: 1; height: 16px; display: flex; align-items: center; cursor: pointer; outline: none; }
+.rail { position: relative; width: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); overflow: hidden; transition: height 0.12s; }
+.fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 2px; background: var(--accent); }
+.knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transform: scale(0);
+  transition: transform 0.12s;
+}
+.bar:hover .rail, .bar.dragging .rail { height: 6px; }
+.bar:hover .knob, .bar.dragging .knob, .bar:focus-visible .knob { transform: scale(1); }
+.no-seek .bar { cursor: default; }
+.no-seek .knob { display: none; }
+.no-time .progress { visibility: hidden; }
+
+/* Controls */
+.controls { grid-area: ctl; display: flex; align-items: center; justify-content: space-between; }
+.ctl {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition: background 0.12s, transform 0.08s;
+}
+.ctl:hover { background: var(--hover); }
+.ctl:active { transform: scale(0.92); }
+.ctl:focus-visible { outline: 2px solid var(--accent); }
+.ctl:disabled { opacity: 0.35; cursor: default; background: transparent; transform: none; }
+.ctl svg { width: 20px; height: 20px; }
+.ctl svg.solid { fill: currentColor; }
+.ctl svg.line { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ctl.play { width: 44px; height: 44px; background: var(--fg); color: var(--bg); }
+.ctl.play:hover { background: var(--fg); filter: brightness(1.08); }
+.ctl.play svg { width: 22px; height: 22px; }
+.ctl .i-pause, .playing .ctl .i-play { display: none; }
+.playing .ctl .i-pause { display: block; }
+.ctl.aux { color: var(--muted); }
+.ctl.aux svg { width: 17px; height: 17px; }
+.ctl.aux.on { color: var(--accent); }
+.ctl.aux.on::after { content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.ctl.aux.hidden { visibility: hidden; }
+.one { display: none; position: absolute; top: 6px; right: 5px; font-size: 8px; font-weight: 700; line-height: 1; }
+.repeat-track .one { display: block; }
+
+/* Nothing playing */
+.idle .controls, .idle .progress { visibility: hidden; }
+.idle .src { display: none; }
+
+/* ---------- small: 340 × 88 ---------- */
+.size-small .panel {
+  grid-template: "art info ctl" 1fr / 64px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  padding: 12px 12px 12px 12px;
+}
+.size-small .art-wrap { border-radius: 8px; }
+.size-small .title { font-size: 14px; }
+.size-small .src, .size-small .aux, .size-small #btnPrev, .size-small .time { display: none; }
+.size-small .controls { gap: 0; }
+.size-small .ctl.play { width: 40px; height: 40px; }
+/* a thin bar along the bottom edge */
+.size-small .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.size-small .bar { height: 3px; }
+.size-small .rail { height: 3px !important; border-radius: 0; background: rgba(255, 255, 255, 0.1); }
+.size-small .knob { display: none; }
+.size-small.idle .controls { display: none; }
+
+/* ---------- medium: 410 × 168 ---------- */
+.size-medium .panel {
+  grid-template:
+    "art src" auto
+    "art info" 1fr
+    "art prog" auto
+    "art ctl" auto / 140px minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 14px 16px 14px 14px;
+}
+.size-medium .art-wrap { align-self: center; }
+.size-medium .controls { margin: 0 -4px; }
+.size-medium .title { font-size: 16px; }
+
+/* ---------- large: 320 × 474 ---------- */
+.size-large .panel {
+  grid-template:
+    "art" auto
+    "info" auto
+    "prog" auto
+    "ctl" 1fr / minmax(0, 1fr);
+  gap: 6px;
+  padding: 16px;
+}
+.size-large .art-wrap { border-radius: 12px; margin-bottom: 8px; }
+.size-large .src {
+  grid-area: art;
+  align-self: start;
+  margin: 10px;
+  z-index: 2;
+  background: rgba(10, 10, 16, 0.42);
+  color: #fff;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  text-shadow: none;
+}
+.size-large .title { font-size: 18px; }
+.size-large .artist { font-size: 14px; }
+.size-large .progress { display: grid; grid-template: "bar bar" auto "pos dur" auto / 1fr 1fr; gap: 0; }
+.size-large .bar { grid-area: bar; }
+.size-large #tPos { grid-area: pos; }
+.size-large #tDur { grid-area: dur; }
+.size-large .controls { padding: 0 6px; }
+.size-large .ctl.play { width: 54px; height: 54px; }
+.size-large .ctl.play svg { width: 26px; height: 26px; }
+.size-large .ctl:not(.aux):not(.play) svg { width: 26px; height: 26px; }
+.size-large .ctl { width: 44px; height: 44px; }
+
+/* ===================== Liquid Glass ========================================= */
+.defs { position: absolute; width: 0; height: 0; }
+.backdrop { display: none; }
+
+body.theme-glass {
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.78);
+  --faint: rgba(255, 255, 255, 0.58);
+  --line: rgba(255, 255, 255, 0.16);
+  --hover: rgba(255, 255, 255, 0.14);
+  background: #22222c; /* shown only if no image can be read */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 14px rgba(0, 0, 0, 0.22);
+}
+.theme-glass .backdrop {
+  display: block;
+  position: fixed;
+  inset: -60px;
+  z-index: 0;
+  background-color: #22222c;
+  filter: url(#liquid);
+  transition: background-image 0.6s ease;
+}
+/* Over the cover: much softer, like the light of the artwork through frosted glass */
+.theme-glass .backdrop.on-cover { filter: url(#liquid) blur(26px) saturate(1.5); transform: scale(1.15); }
+
+.theme-glass .panel {
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.06)),
+    rgba(16, 16, 26, var(--glass-tint, 0.15));
+}
+/* Soft glare. Below the content (z-index -1 inside the panel): an overlay on top would cover
+   the buttons and turn them into part of the draggable area, so clicks would never reach them. */
+.theme-glass .panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(120% 55% at 18% -12%, rgba(255, 255, 255, 0.12), transparent 62%);
+}
+.theme-glass .src {
+  background: rgba(255, 255, 255, var(--glass-fill, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.theme-glass .ctl.play {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(226, 230, 245, 0.95));
+  color: #12121a;
+  text-shadow: none;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 14px var(--accent-glow, rgba(157, 187, 255, 0.4));
+}
+.theme-glass .rail { background: rgba(255, 255, 255, 0.24); }
+.theme-glass .fill { background: linear-gradient(90deg, rgba(255, 255, 255, 0.85), var(--accent)); box-shadow: 0 0 8px var(--accent-glow, transparent); }
+.theme-glass .art-wrap { box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38); }
+
+/* Transparent theme: the window itself is see-through */
+html.clear,
+body.theme-clear { background: transparent; }
+.theme-clear .backdrop { display: none; }
+.theme-clear .panel { border-radius: 12px; }
+.theme-clear { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.35); }
+
+/* ===================== Light colors ===================== */
+body.light {
+  --bg: #f6f6f9;
+  --line: rgba(0, 0, 0, 0.09);
+  --fg: #1d1d24;
+  --muted: #5d5d6c;
+  --faint: #8c8c9a;
+  --hover: rgba(0, 0, 0, 0.06);
+}
+.light .rail { background: rgba(0, 0, 0, 0.12); }
+.light .src { background: rgba(0, 0, 0, 0.06); }
+.light .src:hover { background: rgba(0, 0, 0, 0.1); }
+.light .ctl.play { color: #fff; }
+
+body.theme-glass.light {
+  --fg: #15151c;
+  --muted: rgba(20, 20, 30, 0.74);
+  --faint: rgba(20, 20, 30, 0.55);
+  --line: rgba(0, 0, 0, 0.12);
+  --hover: rgba(0, 0, 0, 0.07);
+  background: #e8e8ef;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+.theme-glass.light .panel {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 40%),
+    rgba(250, 250, 255, var(--glass-tint, 0.5));
+}
+.theme-glass.light .ctl.play { background: #15151c; color: #fff; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.18); }
+.theme-glass.light .rail { background: rgba(0, 0, 0, 0.14); }
+.theme-glass.light .fill { background: var(--accent-dark, #2f5fd6); box-shadow: none; }
+.theme-glass.light .ctl.aux.on { color: var(--accent-dark, #2f5fd6); }
+.theme-glass.light .eq i { background: var(--accent-dark, #2f5fd6); }
+.theme-glass.light .src { background: rgba(255, 255, 255, 0.45); }
+.size-large.theme-glass.light .src { background: rgba(255, 255, 255, 0.6); color: #15151c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .title.marquee span, .playing .eq i { animation: none; }
+}

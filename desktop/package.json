@@ -1,0 +1,66 @@
+{
+  "name": "musicawin",
+  "version": "0.1.0",
+  "description": "MusicaWin – widget musicale in vetro per Windows 11",
+  "main": "main.js",
+  "scripts": {
+    "helper": "dotnet publish ../media-helper/MusicaWin.Media.csproj -c Release -o ../media-helper/bin/publish",
+    "start": "electron .",
+    "dist": "npm run helper && electron-builder --win"
+  },
+  "author": "MusicaWin",
+  "license": "ISC",
+  "dependencies": {
+    "koffi": "^2.16.4"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "local.musicawin",
+    "productName": "MusicaWin",
+    "directories": {
+      "output": "../dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "media.js",
+      "i18n.js",
+      "preload.js",
+      "wallpaper.js",
+      "desktop-keeper.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json",
+      "!node_modules/koffi/build/koffi/{darwin,freebsd,linux,musl,openbsd}_*/**",
+      "!node_modules/koffi/build/koffi/win32_{arm64,ia32}/**",
+      "!node_modules/koffi/{src,vendor,doc}/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../media-helper/bin/publish/MusicaWin.Media.exe",
+        "to": "MusicaWin.Media.exe"
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MusicaWin",
+      "artifactName": "MusicaWin-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "MusicaWin-Portable-${version}.exe"
+    }
+  }
+}

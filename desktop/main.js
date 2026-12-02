@@ -1,0 +1,643 @@
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, screen, dialog } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const i18n = require('./i18n');
+const { createMedia } = require('./media');
+const { createWallpaperWatcher } = require('./wallpaper');
+const { createDesktopKeeper } = require('./desktop-keeper');
+
+const { t } = i18n;
+
+// ---------- configuration ----------
+
+const SIZES = {
+  small: { width: 340, height: 88 },
+  medium: { width: 410, height: 168 },
+  large: { width: 320, height: 474 },
+};
+// cover: the album art behind the glass · frosted: the wallpaper · clear: see-through · dark: opaque
+const THEMES = ['cover', 'frosted', 'clear', 'dark'];
+const COLOR_SCHEMES = ['auto', 'light', 'dark'];
+// always · media: while a player is open · playing: hides after a while in pause
+const APPEAR = ['always', 'media', 'playing'];
+const CLARITY_STEPS = [100, 85, 70, 50, 30];
+const HIDE_PAUSED_MS = 30 * 1000;
+const HIDE_GONE_MS = 2500; // some players drop their session for a moment between tracks
+const COMMANDS = ['toggle', 'play', 'pause', 'next', 'prev', 'seek', 'shuffle', 'repeat'];
+
+const configPath = () => path.join(app.getPath('userData'), 'config.json');
+let config = {};
+
+function loadConfig() {
+  try {
+    return JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+function saveConfig() {
+  fs.mkdirSync(path.dirname(configPath()), { recursive: true });
+  fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
+}
+
+const currentSize = () => (SIZES[config.size] ? config.size : 'medium');
+const currentTheme = () => (THEMES.includes(config.theme) ? config.theme : 'cover');
+const colorScheme = () => (COLOR_SCHEMES.includes(config.colorScheme) ? config.colorScheme : 'auto');
+const appearMode = () => (APPEAR.includes(config.appear) ? config.appear : 'playing');
+const clarity = () => (Number.isFinite(config.glassClarity) ? config.glassClarity : 85);
+const includeBrowsers = () => config.includeBrowsers !== false;
+const isLight = () => colorScheme() === 'light' || (colorScheme() === 'auto' && !nativeTheme.shouldUseDarkColors);
+const colorsInfo = () => ({ scheme: colorScheme(), systemDark: nativeTheme.shouldUseDarkColors });
+
+// ---------- media sessions ----------
+
+const APP_NAMES = [
+  [/spotify/i, 'Spotify'],
+  [/zunemusic|zunevideo|mediaplayer|wmplayer/i, () => t('mediaPlayer')],
+  [/applemusic|AppleInc\./i, 'Apple Music'],
+  [/itunes/i, 'iTunes'],
+  [/tidal/i, 'TIDAL'],
+  [/deezer/i, 'Deezer'],
+  [/amazon.*music/i, 'Amazon Music'],
+  [/youtube.*music|ytmdesktop/i, 'YouTube Music'],
+  [/soundcloud/i, 'SoundCloud'],
+  [/vlc/i, 'VLC'],
+  [/foobar/i, 'foobar2000'],
+  [/musicbee/i, 'MusicBee'],
+  [/aimp/i, 'AIMP'],
+  [/winamp/i, 'Winamp'],
+  [/dopamine/i, 'Dopamine'],
+  [/msedge|MicrosoftEdge/i, 'Edge'],
+  [/chrome/i, 'Chrome'],
+  [/firefox/i, 'Firefox'],
+  [/opera/i, 'Opera'],
+  [/brave/i, 'Brave'],
+  [/vivaldi/i, 'Vivaldi'],
+];
+const BROWSERS = /msedge|MicrosoftEdge|chrome|firefox|opera|brave|vivaldi|TheBrowserCompany|thorium|librewolf|zen|waterfox|floorp/i;
+
+function appName(s) {
+  const known = APP_NAMES.find(([re]) => re.test(s.aumid));
+  if (known) return typeof known[1] === 'function' ? known[1]() : known[1];
+  if (s.app) return s.app;
+  return path.basename(s.aumid.split('!').pop() || s.aumid).replace(/\.exe$/i, '');
+}
+
+let media;
+let helperOk = true;
+let mediaState = { current: null, sessions: [] };
+const artCache = new Map(); // key -> data: URL
+let shown = null; // the session on screen
+let lastShownId = null;
+
+function visibleSessions() {
+  return mediaState.sessions.filter((s) => s.status !== 'closed' && (includeBrowsers() || !BROWSERS.test(s.aumid)));
+}
+
+// Which player to show: the one chosen in the menu, else what is playing (preferring the
+// one Windows considers current), else the last one shown, so it doesn't jump around.
+function pickSession() {
+  const list = visibleSessions();
+  if (!list.length) return null;
+  const pinned = list.find((s) => s.id === config.pinned);
+  if (pinned) return pinned;
+  const current = list.find((s) => s.id === mediaState.current);
+  if (current?.status === 'playing') return current;
+  return list.find((s) => s.status === 'playing') || list.find((s) => s.id === lastShownId) || current || list[0];
+}
+
+// The cover (often 100 KB+) goes to the page once per track, not with every update
+let sentArt = null;
+function publicState() {
+  let artUrl = null;
+  if (shown?.art && shown.art !== sentArt && artCache.has(shown.art)) {
+    artUrl = artCache.get(shown.art);
+    sentArt = shown.art;
+  }
+  return {
+    helperOk,
+    pinned: config.pinned || null,
+    session: shown ? { ...shown, app: appName(shown), artUrl } : null,
+    sessions: visibleSessions().map((s) => ({ id: s.id, app: appName(s), title: s.title, artist: s.artist, status: s.status })),
+  };
+}
+
+function update() {
+  shown = pickSession();
+  if (shown) lastShownId = shown.id;
+  win?.webContents.send('state', publicState());
+  updateTray();
+  evaluateVisibility();
+}
+
+function onMediaState(state) {
+  mediaState = state;
+  // A source chosen by hand stays chosen only while it exists
+  if (config.pinned && !state.sessions.some((s) => s.id === config.pinned)) {
+    config.pinned = null;
+    saveConfig();
+  }
+  update();
+}
+
+function onMediaArt({ key, mime, data }) {
+  artCache.set(key, `data:${mime};base64,${data}`);
+  while (artCache.size > 40) artCache.delete(artCache.keys().next().value);
+  if (shown?.art === key) update();
+}
+
+function helperPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'MusicaWin.Media.exe')
+    : path.join(__dirname, '..', 'media-helper', 'bin', 'publish', 'MusicaWin.Media.exe');
+}
+
+// ---------- showing and hiding by itself ----------
+
+let wasPlaying = false;
+let hadSession = false;
+let idleSince = 0; // not playing since (0: from before the app started)
+let goneSince = 0; // no player since
+let forced = false; // shown from the tray although the rules would hide it
+let userHidden = false; // hidden from the tray although something plays
+let recheckTimer;
+
+function rulesSayVisible(now) {
+  const mode = appearMode();
+  if (!helperOk || mode === 'always') return { visible: true };
+  if (!shown) {
+    const left = HIDE_GONE_MS - (now - goneSince);
+    return left > 0 ? { visible: true, recheck: left } : { visible: false };
+  }
+  if (mode === 'media' || shown.status === 'playing') return { visible: true };
+  const left = HIDE_PAUSED_MS - (now - idleSince);
+  return left > 0 ? { visible: true, recheck: left } : { visible: false };
+}
+
+function evaluateVisibility() {
+  if (!win || win.isDestroyed()) return;
+  const now = Date.now();
+  const playing = shown?.status === 'playing';
+  if (playing && !wasPlaying) {
+    // Music started again: the widget comes back, whatever was done by hand before
+    forced = false;
+    userHidden = false;
+  }
+  // The countdowns start when the music stops / the player goes away
+  if (!playing && wasPlaying) idleSince = now;
+  if (!shown && hadSession) goneSince = now;
+  wasPlaying = playing;
+  hadSession = !!shown;
+
+  const rules = rulesSayVisible(now);
+  clearTimeout(recheckTimer);
+  if (rules.recheck) recheckTimer = setTimeout(evaluateVisibility, rules.recheck + 50);
+  const want = !userHidden && (forced || rules.visible);
+  if (process.env.MUSICAWIN_DEBUG) console.log(new Date().toISOString().slice(11, 19), want ? 'show' : 'hide', shown?.status || 'no player');
+  if (want) showWidget();
+  else hideWidget();
+}
+
+let fadeTimer;
+let target = 0;
+function fade(to, done) {
+  clearInterval(fadeTimer);
+  target = to;
+  let o = win.getOpacity();
+  const step = (to - o) / 9;
+  if (Math.abs(to - o) < 0.01) {
+    win.setOpacity(to);
+    done?.();
+    return;
+  }
+  fadeTimer = setInterval(() => {
+    o += step;
+    if ((step > 0 && o >= to) || (step < 0 && o <= to)) {
+      clearInterval(fadeTimer);
+      win.setOpacity(to);
+      done?.();
+      return;
+    }
+    win.setOpacity(o);
+  }, 18);
+}
+function showWidget() {
+  if (win.isVisible() && target === 1) return;
+  if (!win.isVisible()) {
+    win.setOpacity(0);
+    win.showInactive();
+    sendGeometry();
+  }
+  fade(1);
+}
+function hideWidget() {
+  if (!win.isVisible() || target === 0) return;
+  fade(0, () => win.hide());
+}
+
+// ---------- window ----------
+
+let win;
+let tray;
+
+function sendGeometry() {
+  if (!win || win.isDestroyed()) return;
+  const bounds = win.getBounds();
+  const displays = screen.getAllDisplays().map((d) => d.bounds);
+  const display = screen.getDisplayMatching(bounds);
+  win.webContents.send('geometry', { window: bounds, display: display.bounds, scaleFactor: display.scaleFactor, displays });
+}
+
+function defaultPosition() {
+  const { workArea } = screen.getPrimaryDisplay();
+  const { width, height } = SIZES[currentSize()];
+  return { x: workArea.x + workArea.width - width - 24, y: workArea.y + workArea.height - height - 24 };
+}
+
+// Keeps the whole widget inside the work area of the display it is on
+function fitOnScreen(b) {
+  const { workArea: w } = screen.getDisplayMatching(b);
+  return {
+    ...b,
+    x: Math.round(Math.min(Math.max(b.x, w.x), w.x + w.width - b.width)),
+    y: Math.round(Math.min(Math.max(b.y, w.y), w.y + w.height - b.height)),
+  };
+}
+
+// Windows 11 draws a thin light outline around every window: not on the widget
+let dwmSetAttribute;
+function removeWindowBorder(w) {
+  try {
+    if (!dwmSetAttribute) {
+      const koffi = require('koffi');
+      dwmSetAttribute = koffi.load('dwmapi.dll')
+        .func('int __stdcall DwmSetWindowAttribute(intptr_t hwnd, uint32_t attr, _In_ uint32_t *value, uint32_t size)');
+    }
+    const h = w.getNativeWindowHandle();
+    const hwnd = h.length === 8 ? h.readBigInt64LE(0) : BigInt(h.readInt32LE(0));
+    const DWMWA_BORDER_COLOR = 34;
+    const DWMWA_COLOR_NONE = 0xfffffffe;
+    dwmSetAttribute(hwnd, DWMWA_BORDER_COLOR, Uint32Array.of(DWMWA_COLOR_NONE), 4);
+  } catch (err) {
+    console.error('window border', err); // older Windows: nothing to remove
+  }
+}
+
+function setBounds(b) {
+  // Size changes are refused while the window is not resizable
+  win.setResizable(true);
+  win.setBounds(b);
+  win.setResizable(false);
+}
+
+function createWindow() {
+  const { width, height } = SIZES[currentSize()];
+  const pos = config.position || defaultPosition();
+  const bounds = fitOnScreen({ x: pos.x, y: pos.y, width, height });
+  const clear = currentTheme() === 'clear';
+  win = new BrowserWindow({
+    ...bounds,
+    frame: false,
+    transparent: clear,
+    backgroundColor: clear ? '#00000000' : isLight() ? '#f6f6f9' : '#18181e',
+    roundedCorners: !clear,
+    hasShadow: !clear,
+    resizable: false,
+    maximizable: false,
+    minimizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: !!config.alwaysOnTop,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  removeWindowBorder(win);
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.once('did-finish-load', evaluateVisibility);
+
+  let saveTimer;
+  win.on('move', sendGeometry);
+  win.on('resize', sendGeometry);
+  win.on('moved', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const [x, y] = win.getPosition();
+      config.position = { x, y };
+      saveConfig();
+    }, 300);
+  });
+  // Right click on the draggable area opens our menu, not the window's system menu
+  win.on('system-context-menu', (e) => {
+    e.preventDefault();
+    showContextMenu();
+  });
+}
+
+function recreateWindow() {
+  const old = win;
+  const [x, y] = old.getPosition();
+  config.position = { x, y };
+  saveConfig();
+  target = 0;
+  createWindow();
+  old.destroy();
+}
+
+function setSize(size) {
+  if (!SIZES[size]) return;
+  config.size = size;
+  saveConfig();
+  const [x, y] = win.getPosition();
+  setBounds(fitOnScreen({ x, y, ...SIZES[size] }));
+  win.webContents.send('size', size);
+}
+
+function setTheme(theme) {
+  if (!THEMES.includes(theme)) return;
+  const wasClear = currentTheme() === 'clear';
+  config.theme = theme;
+  saveConfig();
+  // Transparency can only be chosen when a window is created
+  if (wasClear !== (theme === 'clear')) recreateWindow();
+  else win.webContents.send('theme', theme);
+}
+
+function sendStrings() {
+  win?.webContents.send('strings', i18n.strings());
+}
+
+// ---------- menus and tray ----------
+
+const loginItem = () => {
+  if (!app.isPackaged) return { path: process.execPath, args: [app.getAppPath()] };
+  if (process.env.PORTABLE_EXECUTABLE_FILE) return { path: process.env.PORTABLE_EXECUTABLE_FILE };
+  return {};
+};
+
+const radio = (label, checked, click) => ({ label, type: 'radio', checked, click });
+
+function sourceItems() {
+  const list = visibleSessions();
+  return [
+    radio(t('sourceAuto'), !config.pinned, () => pinSource(null)),
+    ...(list.length ? [{ type: 'separator' }] : []),
+    ...list.map((s) => {
+      const what = [s.title, s.artist].filter(Boolean).join(' – ');
+      const label = `${appName(s)}${what ? `  ·  ${what.length > 48 ? `${what.slice(0, 47)}…` : what}` : ''}`;
+      return radio(label, config.pinned === s.id, () => pinSource(s.id));
+    }),
+  ];
+}
+
+function pinSource(id) {
+  config.pinned = id;
+  saveConfig();
+  update();
+}
+
+function menuTemplate(fromTray) {
+  const theme = currentTheme();
+  return [
+    ...(fromTray
+      ? [win?.isVisible() && target === 1 ? { label: t('hide'), click: hideFromTray } : { label: t('show'), click: showFromTray }, { type: 'separator' }]
+      : []),
+    { label: t('source'), submenu: sourceItems() },
+    { type: 'separator' },
+    {
+      label: t('size'),
+      submenu: [
+        radio(t('sizeSmall'), currentSize() === 'small', () => setSize('small')),
+        radio(t('sizeMedium'), currentSize() === 'medium', () => setSize('medium')),
+        radio(t('sizeLarge'), currentSize() === 'large', () => setSize('large')),
+      ],
+    },
+    {
+      label: t('theme'),
+      submenu: [
+        radio(t('themeCover'), theme === 'cover', () => setTheme('cover')),
+        radio(t('themeFrosted'), theme === 'frosted', () => setTheme('frosted')),
+        radio(t('themeClear'), theme === 'clear', () => setTheme('clear')),
+        radio(t('themeDark'), theme === 'dark', () => setTheme('dark')),
+      ],
+    },
+    {
+      label: t('colors'),
+      submenu: COLOR_SCHEMES.map((s) =>
+        radio(t(`colors${s[0].toUpperCase()}${s.slice(1)}`), colorScheme() === s, () => {
+          config.colorScheme = s;
+          saveConfig();
+          win.webContents.send('colors', colorsInfo());
+        })),
+    },
+    {
+      label: t('clarity'),
+      enabled: theme !== 'dark',
+      submenu: CLARITY_STEPS.map((v) =>
+        radio(`${v}%`, clarity() === v, () => {
+          config.glassClarity = v;
+          saveConfig();
+          win.webContents.send('clarity', v);
+        })),
+    },
+    { type: 'separator' },
+    {
+      label: t('appear'),
+      submenu: [
+        radio(t('appearPlaying'), appearMode() === 'playing', () => setAppear('playing')),
+        radio(t('appearMedia'), appearMode() === 'media', () => setAppear('media')),
+        radio(t('appearAlways'), appearMode() === 'always', () => setAppear('always')),
+      ],
+    },
+    {
+      label: t('includeBrowsers'),
+      type: 'checkbox',
+      checked: includeBrowsers(),
+      click: (item) => {
+        config.includeBrowsers = item.checked;
+        saveConfig();
+        update();
+      },
+    },
+    {
+      label: t('onTop'),
+      type: 'checkbox',
+      checked: !!config.alwaysOnTop,
+      click: (item) => {
+        config.alwaysOnTop = item.checked;
+        win.setAlwaysOnTop(item.checked);
+        saveConfig();
+      },
+    },
+    {
+      label: t('startup'),
+      type: 'checkbox',
+      checked: app.getLoginItemSettings(loginItem()).openAtLogin,
+      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, ...loginItem() }),
+    },
+    {
+      label: t('language'),
+      submenu: [
+        radio('Italiano', i18n.getLang() === 'it', () => setLang('it')),
+        radio('English', i18n.getLang() === 'en', () => setLang('en')),
+      ],
+    },
+    { label: t('resetPos'), click: () => setBounds(fitOnScreen({ ...defaultPosition(), ...SIZES[currentSize()] })) },
+    { type: 'separator' },
+    { label: t('about'), click: showAbout },
+    { label: t('quit'), click: () => app.quit() },
+  ];
+}
+
+function setAppear(mode) {
+  config.appear = mode;
+  saveConfig();
+  forced = false;
+  evaluateVisibility();
+}
+
+function setLang(lang) {
+  config.lang = lang;
+  i18n.setLang(lang);
+  saveConfig();
+  sendStrings();
+  update();
+}
+
+function showFromTray() {
+  userHidden = false;
+  forced = true;
+  evaluateVisibility();
+}
+function hideFromTray() {
+  forced = false;
+  userHidden = true;
+  evaluateVisibility();
+}
+
+function showContextMenu() {
+  Menu.buildFromTemplate(menuTemplate(false)).popup({ window: win });
+}
+
+function updateTray() {
+  if (!tray) return;
+  const s = shown;
+  const line = s && s.title ? `\n${[s.title, s.artist].filter(Boolean).join(' – ')}` : '';
+  tray.setToolTip(`MusicaWin${line}`.slice(0, 127));
+}
+
+function createTray() {
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')));
+  tray.setToolTip('MusicaWin');
+  tray.on('click', () => (win.isVisible() && target === 1 ? hideFromTray() : showFromTray()));
+  tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate(true))));
+}
+
+async function showAbout() {
+  await dialog.showMessageBox(win, {
+    type: 'info',
+    title: 'MusicaWin',
+    message: `MusicaWin ${app.getVersion()}`,
+    detail: 'Francesco Nuzzo',
+    buttons: ['OK'],
+    noLink: true,
+  });
+}
+
+// ---------- start ----------
+
+// Development: MUSICAWIN_SHOT=<file.png> [MUSICAWIN_SIZE, MUSICAWIN_THEME, MUSICAWIN_COLORS] saves a
+// picture of the widget after a few seconds and quits (own settings folder, nothing else touched)
+const SHOT = !app.isPackaged && process.env.MUSICAWIN_SHOT;
+if (SHOT) app.setPath('userData', path.join(app.getPath('temp'), 'musicawin-shot'));
+function devShot() {
+  config = {
+    size: process.env.MUSICAWIN_SIZE || 'medium',
+    theme: process.env.MUSICAWIN_THEME || 'cover',
+    colorScheme: process.env.MUSICAWIN_COLORS || 'dark',
+    appear: 'always',
+  };
+  setTimeout(async () => {
+    const img = await win.webContents.capturePage();
+    fs.writeFileSync(SHOT, img.toPNG());
+    app.quit();
+  }, Number(process.env.MUSICAWIN_WAIT) || 4500);
+}
+
+if (!SHOT && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', showFromTray);
+
+  app.whenReady().then(() => {
+    config = loadConfig();
+    if (SHOT) devShot();
+    i18n.setLang(config.lang || i18n.detect(app.getLocale()));
+    app.setAppUserModelId('local.musicawin');
+
+    ipcMain.on('get-strings', (e) => {
+      e.returnValue = i18n.strings();
+    });
+    ipcMain.handle('get-state', () => {
+      sentArt = null; // a fresh page has no cover yet
+      return publicState();
+    });
+    ipcMain.handle('get-size', () => currentSize());
+    ipcMain.handle('get-theme', () => currentTheme());
+    ipcMain.handle('get-colors', () => colorsInfo());
+    ipcMain.handle('get-clarity', () => clarity());
+    ipcMain.on('get-geometry', sendGeometry);
+    ipcMain.on('context-menu', showContextMenu);
+    // Moving the widget: the window keeps its offset from the cursor while the button is down
+    let drag = null;
+    ipcMain.on('drag', (_e, phase) => {
+      if (!win || win.isDestroyed()) return;
+      const cursor = screen.getCursorScreenPoint();
+      if (phase === 'start') {
+        const [x, y] = win.getPosition();
+        drag = { dx: cursor.x - x, dy: cursor.y - y };
+      } else if (drag && phase === 'move') {
+        win.setPosition(cursor.x - drag.dx, cursor.y - drag.dy);
+      } else if (drag && phase === 'end') {
+        drag = null;
+        const [x, y] = win.getPosition();
+        config.position = { x, y };
+        saveConfig();
+      }
+    });
+    ipcMain.on('source-menu', () => Menu.buildFromTemplate(sourceItems()).popup({ window: win }));
+    ipcMain.on('command', (_e, cmd, extra) => {
+      if (!shown || !COMMANDS.includes(cmd)) return;
+      const msg = { cmd, id: shown.id };
+      if (cmd === 'seek') msg.position = Math.max(0, Number(extra?.position) || 0);
+      if (cmd === 'shuffle') msg.on = !!extra?.on;
+      if (cmd === 'repeat') msg.mode = ['none', 'track', 'list'].includes(extra?.mode) ? extra.mode : 'none';
+      media.send(msg);
+    });
+    nativeTheme.on('updated', () => win?.webContents.send('colors', colorsInfo()));
+
+    const wallpaper = createWallpaperWatcher(app.getPath('appData'), () => win?.webContents.send('wallpaper-changed'));
+    ipcMain.handle('get-wallpaper', () => {
+      try {
+        return wallpaper.read();
+      } catch (err) {
+        console.error('wallpaper', err);
+        return null;
+      }
+    });
+    screen.on('display-metrics-changed', sendGeometry);
+
+    createTray();
+    createWindow();
+    createDesktopKeeper({ getWindow: () => win, isAlwaysOnTop: () => !!config.alwaysOnTop });
+
+    helperOk = fs.existsSync(helperPath());
+    media = createMedia({ exePath: helperPath(), onState: onMediaState, onArt: onMediaArt });
+  });
+
+  app.on('before-quit', () => media?.stop());
+  app.on('window-all-closed', () => app.quit());
+}
