@@ -46,6 +46,8 @@
   --r-2: 10px;
   --r-3: 14px;
   --shot: 0 1px 2px rgba(23, 21, 27, 0.12), 0 24px 48px -16px rgba(23, 21, 27, 0.35);
+  /* The same shadow for the widget pictures, whose corners are see-through: it follows their shape */
+  --shot-drop: drop-shadow(0 1px 1px rgba(23, 21, 27, 0.12)) drop-shadow(0 16px 18px rgba(23, 21, 27, 0.26));
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -160,8 +162,7 @@ code { font-family: var(--mono); font-size: 0.84em; background: var(--paper); bo
   right: 5%;
   top: 7%;
   width: 52%;
-  border-radius: 8px;
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.55);
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.4));
 }
 .taskbar {
   position: absolute;
@@ -194,6 +195,7 @@ section.band { background: var(--paper-2); }
 .split > *, .hero .wrap > *, .sizes > * { min-width: 0; }
 .split .lead { margin-top: var(--s-5); }
 .split figure img { border-radius: var(--r-2); box-shadow: var(--shot); }
+.split figure.small img { border-radius: 0; box-shadow: none; filter: var(--shot-drop); }
 .split figure.small img { max-width: min(440px, 100%); margin-left: auto; }
 
 /* feature rows: a tracklist, not cards */
@@ -217,7 +219,7 @@ section.band { background: var(--paper-2); }
 
 /* sizes */
 .sizes { display: grid; grid-template-columns: 1fr 1.2fr 0.72fr; gap: var(--s-6); align-items: end; margin-top: var(--s-7); }
-.sizes img { border-radius: var(--r-2); box-shadow: var(--shot); }
+.sizes img { filter: var(--shot-drop); }
 .sizes figcaption { margin-top: var(--s-4); font-size: var(--t-small); color: var(--ink-2); }
 .sizes figcaption b { display: block; color: var(--ink); font-size: var(--t-body); }
 

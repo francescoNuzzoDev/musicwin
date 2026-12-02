@@ -55,6 +55,8 @@ Body lines at most 64ch.
 
 - Radius: 4px (buttons, code), 10px (screenshots), 14px (the desktop mock). No pill shapes.
 - One shadow, only on screenshots: `0 1px 2px rgba(23,21,27,.12), 0 24px 48px -16px rgba(23,21,27,.35)`.
+  The widget pictures have see-through rounded corners (like the widget itself): they get the
+  same shadow as `filter: drop-shadow(...)` (`--shot-drop`), which follows their shape, and no radius of their own.
 - Hairline rules (1px `--rule`) separate list items instead of boxes.
 
 ## Components
