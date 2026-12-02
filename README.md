@@ -2,6 +2,8 @@
 
 Widget musicale in vetro per il desktop di Windows 11.
 
+**Sito:** https://francesconuzzodev.github.io/musicwin/ · **Download:** [ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest)
+
 Si accende da solo quando parte la musica e mostra copertina, titolo, artista, album, avanzamento e i comandi (precedente, play/pausa, successivo, riproduzione casuale, ripeti, spostarsi nel brano).
 
 Funziona con **qualsiasi player che compare nel pannello multimediale di Windows** (quello che si apre con i tasti del volume): Spotify, Apple Music, TIDAL, Deezer, Amazon Music, il Lettore multimediale di Windows, VLC, foobar2000, MusicBee, AIMP, YouTube / YouTube Music / SoundCloud nel browser… e quindi anche la **musica scaricata**, se la apri con uno di questi player.
