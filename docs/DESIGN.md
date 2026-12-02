@@ -76,3 +76,9 @@ Body lines at most 64ch.
   it is seen in place, not floating.
 - No decorative icons. The only glyphs are the download arrow and the right arrow, drawn as
   inline SVG strokes, 1.75px.
+
+## Publishing
+
+GitHub Pages lets browsers keep `style.css` for 10 minutes. Every page links it as
+`style.css?v=N`: raise N on all four pages whenever the stylesheet changes, or visitors
+see the new pages with the old style.
