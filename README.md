@@ -35,11 +35,16 @@
 MusicWin is a small widget that lives on your desktop and turns on by itself when music starts.
 
 - **Any player** – it shows every app in the Windows media flyout (the one that opens with the volume keys): Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Windows Media Player, VLC, foobar2000, MusicBee, AIMP, YouTube and SoundCloud in the browser. So your downloaded music too.
-- **Every control** – previous, play/pause, next, shuffle, repeat, and a bar you can drag to move through the track. Click the cover or the title to jump to the player: the Spotify window, or the browser tab where YouTube is playing.
+- **Every control** – previous, play/pause, next, shuffle, repeat, and a bar you can drag to move through the track.
+- **One click to the player** – click the cover or the title to open the app that is playing: the Spotify window, or the browser tab where YouTube is playing, even when it is hidden behind the others.
 - **Three sizes** – small, medium or large, with four themes: glass over the cover, glass over the wallpaper, transparent, opaque. The accent colour comes from the cover.
 - **There when you want it** – only while music plays, while a player is open, or always. It stays on the desktop even with Win+D.
 - **Set up in a minute** – a short setup on first start: language, size, theme, start with Windows.
 - **Updates itself**, in English and Italian.
+
+<p align="center">
+  <img src="docs/img/open-en.png" width="410" alt="The pointer on the MusicWin cover and the tooltip Open Media Player">
+</p>
 
 | Small | Medium | Large |
 |:---:|:---:|:---:|
@@ -83,10 +88,15 @@ Open an [issue](https://github.com/francescoNuzzoDev/musicwin/issues).
 **MusicWin** porta sul desktop di Windows la musica che stai ascoltando: copertina, titolo e comandi in un widget di vetro, che si accende da solo quando parte un brano.
 
 - **Qualsiasi player** – tutte le app del pannello multimediale di Windows: Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Lettore multimediale, VLC, foobar2000, MusicBee, AIMP, YouTube e SoundCloud nel browser. Quindi anche la musica scaricata.
-- **Tutti i comandi** – precedente, play/pausa, successivo, casuale, ripeti e la barra per spostarsi nel brano. Clic sulla copertina o sul titolo per aprire il player: la finestra di Spotify, o la scheda del browser dove suona YouTube.
+- **Tutti i comandi** – precedente, play/pausa, successivo, casuale, ripeti e la barra per spostarsi nel brano.
+- **Un clic e sei nel player** – clicca la copertina o il titolo e si apre l'app che sta suonando: la finestra di Spotify, o la scheda del browser dove suona YouTube, anche se è nascosta dietro le altre.
 - **Tre dimensioni e quattro temi** – il colore d'accento viene dalla copertina.
 - **Compare quando serve** – solo mentre suona, quando c'è un player aperto o sempre. Resta anche con Win+D.
 - **Si configura al primo avvio** e **si aggiorna da solo**.
+
+<p align="center">
+  <img src="docs/img/open-it.png" width="410" alt="Il puntatore sulla copertina di MusicWin e il suggerimento Apri Lettore multimediale">
+</p>
 
 **Installazione:** scarica **`MusicWin-Setup-x.y.z.exe`** dall'[ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) e aprilo. Se compare SmartScreen: **Ulteriori informazioni → Esegui comunque**. Preferisci non installare? C'è la versione portable.
 
