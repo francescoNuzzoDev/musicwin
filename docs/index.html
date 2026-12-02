@@ -4,22 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MusicWin – la musica che ascolti, sul desktop di Windows</title>
-  <meta name="description" content="MusicWin è un widget in vetro per Windows 11: copertina, titolo e comandi del brano che stai ascoltando, con Spotify, Apple Music, il browser o qualsiasi altro player. Gratis.">
-  <meta name="theme-color" content="#0f0a1c">
+  <meta name="description" content="MusicWin è un widget per Windows 11 con copertina, titolo e comandi del brano che stai ascoltando, da Spotify, Apple Music, dal browser o da qualsiasi altro player. Gratis.">
+  <meta name="theme-color" content="#f4f1ea">
   <meta property="og:title" content="MusicWin – la musica che ascolti, sul desktop di Windows">
-  <meta property="og:description" content="Un widget in vetro con copertina, titolo e comandi del brano in riproduzione. Funziona con qualsiasi player.">
-  <meta property="og:image" content="img/large-it.png">
+  <meta property="og:description" content="Copertina, titolo e comandi del brano in riproduzione, in un widget di vetro. Funziona con qualsiasi player.">
+  <meta property="og:image" content="https://musicwin.theblackmesa.xyz/img/medium-it.png">
   <link rel="icon" href="img/icon.png">
-  <link rel="alternate" hreflang="en" href="en/">
-  <link rel="alternate" hreflang="it" href="./">
+  <link rel="alternate" hreflang="it" href="https://musicwin.theblackmesa.xyz/">
+  <link rel="alternate" hreflang="en" href="https://musicwin.theblackmesa.xyz/en/">
+  <link rel="preload" href="fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <a class="skip" href="#main">Vai al contenuto</a>
+
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="./"><img src="img/icon.png" alt="" width="30" height="30">MusicWin</a>
+      <a class="brand" href="./"><img src="img/icon.png" alt="" width="28" height="28">MusicWin</a>
       <nav aria-label="Principale">
-        <a class="hide-sm" href="#funzioni">Funzioni</a>
         <a class="hide-sm" href="#installazione">Installazione</a>
         <a href="privacy/">Privacy</a>
         <a href="en/" hreflang="en" lang="en">English</a>
@@ -27,123 +29,130 @@
     </div>
   </header>
 
-  <main>
+  <main id="main">
     <div class="hero">
       <div class="wrap">
         <div>
-          <p class="eyebrow">Per Windows 11</p>
-          <h1>La musica che ascolti, sempre sul desktop.</h1>
-          <p class="lead">MusicWin è un widget in vetro che si accende da solo quando parte un brano: copertina, titolo, artista e comandi, senza aprire il player. Funziona con Spotify, Apple Music, il browser e qualsiasi altra app.</p>
-          <div class="cta">
+          <h1>La musica che ascolti, <em>sempre sul desktop.</em></h1>
+          <p class="lead">Quando parte un brano, MusicWin compare nell'angolo dello schermo con copertina, titolo e comandi. Da Spotify, Apple Music, dal browser o da qualsiasi altro player.</p>
+          <div class="actions">
             <a class="btn" href="https://github.com/francescoNuzzoDev/musicwin/releases/latest">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-              Scarica gratis
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+              Scarica per Windows
             </a>
-            <a class="btn ghost" href="#funzioni">Scopri le funzioni</a>
+            <a class="more" href="#come-funziona">Come funziona
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg>
+            </a>
           </div>
-          <p class="meta">Gratis · Windows 10 e 11 · Italiano e English · Si aggiorna da solo</p>
+          <p class="facts">Gratis · Windows 10 e 11 · si aggiorna da solo</p>
         </div>
-        <div class="shots">
-          <img class="large" src="img/large-it.png" width="638" height="954" alt="MusicWin in dimensione grande: copertina del brano, titolo, artista, barra di avanzamento e comandi">
-          <img class="medium" src="img/medium-it.png" width="818" height="342" alt="MusicWin in dimensione media: copertina a sinistra, titolo, avanzamento e comandi">
+        <div class="desk" role="img" aria-label="Il desktop di Windows con MusicWin nell'angolo in alto a destra: copertina, titolo Luci sul lungomare, barra di avanzamento e comandi">
+          <img class="w" src="img/medium-it.png" width="818" height="342" alt="">
+          <div class="taskbar" aria-hidden="true">
+            <i class="win"></i><i></i><i></i><img src="img/icon.png" alt=""><i></i>
+            <span>21:47</span>
+          </div>
         </div>
       </div>
     </div>
 
-    <section id="funzioni">
-      <div class="wrap">
-        <h2>Il brano in vista, i comandi a portata di clic</h2>
-        <p class="section-lead">Un piccolo widget che sta sul desktop e ti lascia la musica dove già la ascolti.</p>
-        <div class="features">
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h2l2-6 3 12 3-9 2 3h2"/></svg>
-            <h3>Si accende da solo</h3>
-            <p>Compare quando parte la musica e sparisce dopo un po' di pausa. Oppure lo tieni sempre visibile.</p>
-          </div>
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5v14M10 8l5 4-5 4z"/></svg>
-            <h3>Tutti i comandi</h3>
-            <p>Precedente, play/pausa, successivo, riproduzione casuale e ripeti. Trascina la barra per spostarti nel brano.</p>
-          </div>
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M7 15l4-4M10 17l7-7"/></svg>
-            <h3>Vetro sulla copertina</h3>
-            <p>Dietro al vetro c'è la copertina del brano, sfocata. Il colore d'accento cambia con ogni album.</p>
-          </div>
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="5" rx="1.5"/><rect x="3" y="12" width="11" height="8" rx="1.5"/><rect x="16" y="4" width="5" height="16" rx="1.5"/></svg>
-            <h3>Tre dimensioni</h3>
-            <p>Piccola, media o grande, con quattro temi: vetro sulla copertina, vetro sullo sfondo, trasparente, opaco.</p>
-          </div>
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-            <h3>Resta sul desktop</h3>
-            <p>Lo sposti dove vuoi trascinandolo e rimane visibile anche con Win+D.</p>
-          </div>
-          <div class="feature">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-            <h3>Niente account, niente dati</h3>
-            <p>Non chiede di accedere a nulla e non invia niente: legge solo quello che Windows già sa.</p>
-          </div>
+    <section id="come-funziona">
+      <div class="wrap split">
+        <div>
+          <p class="label"><b>A1</b> Si accende da solo</p>
+          <h2>Non devi aprirlo. <em>Arriva con la musica.</em></h2>
+          <p class="lead">Premi play nel tuo player e il widget compare. Metti in pausa e dopo mezzo minuto si toglie di mezzo. Se lo vuoi sempre lì, basta dirglielo.</p>
         </div>
+        <figure class="small">
+          <img src="img/small-it.png" width="678" height="182" alt="MusicWin in dimensione piccola: copertina, titolo, artista, play e successivo" loading="lazy">
+        </figure>
       </div>
     </section>
 
-    <section class="alt" id="player">
+    <section>
       <div class="wrap">
-        <h2>Funziona con il player che usi già</h2>
-        <p class="section-lead">MusicWin mostra qualsiasi app che compare nel pannello multimediale di Windows, quello che si apre con i tasti del volume. Quindi anche la musica scaricata, se la ascolti con uno di questi player.</p>
-        <ul class="players">
-          <li>Spotify</li><li>Apple Music</li><li>TIDAL</li><li>Deezer</li><li>Amazon Music</li>
-          <li>Lettore multimediale di Windows</li><li>VLC</li><li>foobar2000</li><li>MusicBee</li><li>AIMP</li>
-          <li>YouTube e YouTube Music nel browser</li><li>SoundCloud</li>
-        </ul>
-        <p class="note">Se ci sono più player aperti mostra quello che sta suonando. Dal nome dell'app sopra il titolo puoi sceglierne uno a mano.</p>
+        <p class="label"><b>A2</b> Cosa fa</p>
+        <h2>Tutto quello che serve, <em>e niente di più.</em></h2>
+        <ol class="rows">
+          <li><span class="n">01</span><h3>Tutti i comandi</h3><p>Precedente, play e pausa, successivo, riproduzione casuale, ripeti. Trascina la barra per spostarti nel brano.</p></li>
+          <li><span class="n">02</span><h3>Vetro sulla copertina</h3><p>Dietro al vetro c'è la copertina del brano, sfocata. Il colore d'accento cambia con ogni album.</p></li>
+          <li><span class="n">03</span><h3>Quattro temi</h3><p>Vetro sulla copertina, vetro sullo sfondo del desktop, trasparente oppure opaco. Colori chiari, scuri o come Windows.</p></li>
+          <li><span class="n">04</span><h3>Resta dove lo metti</h3><p>Trascinalo dove vuoi e se lo ricorda. Rimane visibile anche quando premi Win+D.</p></li>
+          <li><span class="n">05</span><h3>Più player insieme</h3><p>Mostra quello che sta suonando. Dal nome dell'app sopra il titolo puoi sceglierne uno a mano.</p></li>
+          <li><span class="n">06</span><h3>Niente account</h3><p>Non chiede di accedere a niente e non invia dati: legge solo quello che Windows mostra già nel pannello multimediale.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <p class="label"><b>B1</b> Qualsiasi player</p>
+        <h2>Usa il player che preferisci.</h2>
+        <p class="players">
+          <span>Spotify</span> <span>Apple Music</span> <span>TIDAL</span> <span>Deezer</span> <span>Amazon Music</span>
+          <span>Lettore multimediale</span> <span>VLC</span> <span>foobar2000</span> <span>MusicBee</span> <span>AIMP</span>
+          <span>YouTube nel browser</span> <span>SoundCloud</span>
+        </p>
+        <p class="note">Funziona con ogni app che compare nel pannello multimediale di Windows, quello che si apre con i tasti del volume. Quindi anche con la musica scaricata, se la ascolti con uno di questi player.</p>
       </div>
     </section>
 
     <section id="dimensioni">
       <div class="wrap">
-        <h2>Grande quanto vuoi</h2>
-        <p class="section-lead">Clic destro sul widget → <strong>Dimensione</strong>.</p>
+        <p class="label"><b>B2</b> Tre dimensioni</p>
+        <h2>Discreto o protagonista.</h2>
         <div class="sizes">
-          <div class="size">
-            <img src="img/small-it.png" width="678" height="182" alt="Dimensione piccola: copertina, titolo, artista, play e successivo" loading="lazy">
-            <h3>Piccola</h3>
-            <p>Copertina, titolo, play e successivo. L'avanzamento è una linea sottile sul bordo.</p>
-          </div>
-          <div class="size">
-            <img src="img/medium-it.png" width="818" height="342" alt="Dimensione media: copertina, app, titolo, barra con i tempi e tutti i comandi" loading="lazy">
-            <h3>Media</h3>
-            <p>Copertina a sinistra, app di provenienza, barra con i tempi e tutti i comandi.</p>
-          </div>
-          <div class="size large-col">
-            <img src="img/large-it.png" width="638" height="954" alt="Dimensione grande: copertina grande in alto, testi, barra e comandi" loading="lazy">
-            <h3>Grande</h3>
-            <p>La copertina in grande, con testi e comandi sotto.</p>
-          </div>
+          <figure>
+            <img src="img/small-it.png" width="678" height="182" alt="Dimensione piccola" loading="lazy">
+            <figcaption><b>Piccola</b>Copertina, titolo, play e successivo. L'avanzamento è una linea sottile sul bordo.</figcaption>
+          </figure>
+          <figure>
+            <img src="img/medium-it.png" width="818" height="342" alt="Dimensione media" loading="lazy">
+            <figcaption><b>Media</b>L'app di provenienza, la barra con i tempi e tutti i comandi.</figcaption>
+          </figure>
+          <figure>
+            <img src="img/large-it.png" width="638" height="954" alt="Dimensione grande" loading="lazy">
+            <figcaption><b>Grande</b>La copertina in grande, i comandi sotto.</figcaption>
+          </figure>
         </div>
       </div>
     </section>
 
-    <section class="alt" id="installazione">
-      <div class="wrap">
-        <h2>Installazione</h2>
-        <ol class="steps">
-          <li>Scarica <strong><code>MusicWin-Setup-x.y.z.exe</code></strong> dall'<a href="https://github.com/francescoNuzzoDev/musicwin/releases/latest">ultima versione</a>.</li>
-          <li>Aprilo. L'app non è ancora firmata, quindi Windows potrebbe mostrare SmartScreen: <strong>Ulteriori informazioni → Esegui comunque</strong>.</li>
-          <li>Fai partire la musica: il widget compare da solo. Clic destro per dimensione, tema, lingua e avvio con Windows.</li>
-        </ol>
-        <p class="note">Preferisci non installare? Usa <code>MusicWin-Portable-x.y.z.exe</code>. La versione installata si aggiorna da sola, la portable no. Serve Windows 10 (versione 2004) o Windows 11.</p>
+    <section>
+      <div class="wrap split">
+        <div>
+          <p class="label"><b>B3</b> Primo avvio</p>
+          <h2>Un minuto <em>e lo hai fatto tuo.</em></h2>
+          <p class="lead">Al primo avvio scegli lingua, dimensione, tema, quando farlo comparire e se avviarlo con Windows. Poi cambi quello che vuoi con il clic destro.</p>
+        </div>
+        <figure class="window">
+          <img src="img/welcome-it.png" width="1118" height="1602" alt="La configurazione guidata di MusicWin: lingua, dimensione, tema e comparsa" loading="lazy">
+        </figure>
       </div>
     </section>
-    <section id="sostieni">
-      <div class="wrap support">
+
+    <section class="band" id="installazione">
+      <div class="wrap">
+        <p class="label"><b>C1</b> Installazione</p>
+        <h2>Tre passaggi.</h2>
+        <ol class="steps">
+          <li><p>Scarica <code>MusicWin-Setup-x.y.z.exe</code> dall'<a href="https://github.com/francescoNuzzoDev/musicwin/releases/latest">ultima versione su GitHub</a>.</p></li>
+          <li><p>Aprilo. L'app non è ancora firmata, quindi Windows potrebbe mostrare SmartScreen: <strong>Ulteriori informazioni → Esegui comunque</strong>.</p></li>
+          <li><p>Scegli le impostazioni nella configurazione guidata e fai partire la musica.</p></li>
+        </ol>
+        <p class="after">Preferisci non installare? C'è <code>MusicWin-Portable-x.y.z.exe</code>, che però non si aggiorna da solo. Serve Windows 10 (versione 2004) o Windows 11.</p>
+      </div>
+    </section>
+
+    <section class="support">
+      <div class="wrap">
         <div>
-          <h2>Ti piace MusicWin?</h2>
-          <p class="section-lead">È gratuito e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.</p>
+          <h2>Ti è utile?</h2>
+          <p>MusicWin è gratuito e senza pubblicità. Se ti piace, puoi offrirmi un caffè.</p>
         </div>
-        <a class="btn" href="https://paypal.me/Tcheat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Offrimi un caffè con PayPal</a>
+        <a class="more" href="https://paypal.me/Tcheat">Offrimi un caffè con PayPal
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg>
+        </a>
       </div>
     </section>
   </main>
@@ -151,15 +160,15 @@
   <footer>
     <div class="wrap">
       <div>
-        <strong>MusicWin</strong> · gratuito, il codice è su GitHub
+        <span class="name">MusicWin</span> · gratuito, il codice è su GitHub.
         <small>Spotify, Apple Music, TIDAL, Deezer, Amazon Music, YouTube, SoundCloud e gli altri nomi citati sono marchi dei rispettivi proprietari. MusicWin non è affiliato con nessuno di loro.</small>
       </div>
-      <nav aria-label="Link">
-        <a href="https://github.com/francescoNuzzoDev/musicwin">GitHub</a>
-        <a href="https://github.com/francescoNuzzoDev/musicwin/issues">Segnala un problema</a>
-        <a href="privacy/">Privacy</a>
-        <a href="https://paypal.me/Tcheat">Dona ♥</a>
-      </nav>
+      <ul>
+        <li><a href="https://github.com/francescoNuzzoDev/musicwin">GitHub</a></li>
+        <li><a href="https://github.com/francescoNuzzoDev/musicwin/issues">Segnala un problema</a></li>
+        <li><a href="privacy/">Privacy</a></li>
+        <li><a href="https://paypal.me/Tcheat">Dona</a></li>
+      </ul>
     </div>
   </footer>
 </body>
