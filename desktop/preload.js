@@ -16,6 +16,13 @@ contextBridge.exposeInMainWorld('widget', {
   dragMove: () => ipcRenderer.send('drag', 'move'),
   dragEnd: () => ipcRenderer.send('drag', 'end'),
 
+  // The dock over fullscreen apps
+  dockInteractive: (on) => ipcRenderer.send('dock-interactive', !!on),
+  dockDragStart: () => ipcRenderer.send('dock-drag', 'start'),
+  dockDragMove: () => ipcRenderer.send('dock-drag', 'move'),
+  dockDragEnd: () => ipcRenderer.send('dock-drag', 'end'),
+  onDockOpen: (cb) => ipcRenderer.on('dock-open', (_e, on) => cb(on)),
+
   // Glass
   getTheme: () => ipcRenderer.invoke('get-theme'),
   onTheme: (cb) => ipcRenderer.on('theme', (_e, theme) => cb(theme)),

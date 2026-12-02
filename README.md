@@ -123,6 +123,7 @@ desktop/        Electron app: window, menus, glass, interface
   renderer/     index.html · style.css · glass.js (liquid glass) · player.js
                 welcome.html / .css / .js: the setup on first start
   wallpaper.js  the desktop wallpaper · desktop-keeper.js: stays visible with Win+D
+  fullscreen.js dock.js  the round dock over fullscreen apps · win32.js: the Win32 calls (koffi)
 docs/           the website (GitHub Pages), with its DESIGN.md
 ```
 
@@ -152,6 +153,7 @@ $env:MUSICWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICWIN_SIZE="large"; npm start
 # MUSICWIN_DEMO=1    an invented track and cover instead of what is playing (used for the website)
 # MUSICWIN_LANG=en   language · MUSICWIN_THEME, MUSICWIN_COLORS · MUSICWIN_WELCOME=1 the setup window
 # MUSICWIN_DEBUG=1   logs when the widget shows / hides and errors reading covers
+# MUSICWIN_DOCK=1    the round dock instead of the widget, as over a fullscreen app (=open: with its pill open)
 ```
 
 Settings: `%APPDATA%\musicwin\config.json`.

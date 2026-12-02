@@ -6,6 +6,10 @@ const { createMedia } = require('./media');
 const { createWallpaperWatcher } = require('./wallpaper');
 const { createDesktopKeeper } = require('./desktop-keeper');
 const { createUpdater } = require('./updater');
+const win32 = require('./win32').load();
+const { createFader } = require('./fader');
+const { createDock } = require('./dock');
+const { createFullscreenWatcher } = require('./fullscreen');
 
 const { t } = i18n;
 
@@ -117,17 +121,17 @@ function pickSession() {
   return list.find((s) => s.status === 'playing') || list.find((s) => s.id === lastShownId) || current || list[0];
 }
 
-// The cover (often 100 KB+) goes to the page once per track, not with every update
-let sentArt = null;
-function publicState() {
+// The cover (often 100 KB+) goes to each page once per track, not with every update
+const sentArt = new Map(); // webContents id -> the cover that page has
+function publicState(wc) {
   let artUrl = null;
   const art = shown?.art || null;
-  if (art !== sentArt) {
+  if (art !== (sentArt.get(wc.id) ?? null)) {
     // Also a cover gone (null) counts as sent: if the same one comes back, it is sent again
-    if (!art) sentArt = null;
+    if (!art) sentArt.set(wc.id, null);
     else if (artCache.has(art)) {
       artUrl = artCache.get(art);
-      sentArt = art;
+      sentArt.set(wc.id, art);
     }
   }
   return {
@@ -138,10 +142,15 @@ function publicState() {
   };
 }
 
+// The pages that show the music: the widget, and the dock once it exists
+function pages() {
+  return [win, dock?.window()].filter((w) => w && !w.isDestroyed()).map((w) => w.webContents);
+}
+
 function update() {
   shown = pickSession();
   if (shown) lastShownId = shown.id;
-  win?.webContents.send('state', publicState());
+  for (const wc of pages()) wc.send('state', publicState(wc));
   updateTray();
   evaluateVisibility();
 }
@@ -190,6 +199,13 @@ function rulesSayVisible(now) {
   return left > 0 ? { visible: true, recheck: left } : { visible: false };
 }
 
+// The dock replaces the widget only with something to show in it
+const dockAllowed = () => !!dock && config.dockFullscreen !== false && helperOk && !!shown;
+const widgetDisplay = () => screen.getDisplayMatching(win.getBounds());
+// With the setting off, MusicWin behaves as before: a fullscreen app (game and slideshow
+// included) simply covers the widget
+const effectiveScreenMode = () => (config.dockFullscreen !== false ? screenMode : 'normal');
+
 function evaluateVisibility() {
   if (!win || win.isDestroyed()) return;
   const now = Date.now();
@@ -209,52 +225,47 @@ function evaluateVisibility() {
   clearTimeout(recheckTimer);
   if (rules.recheck) recheckTimer = setTimeout(evaluateVisibility, rules.recheck + 50);
   const want = !userHidden && (forced || rules.visible);
-  if (process.env.MUSICWIN_DEBUG) console.log(new Date().toISOString().slice(11, 19), want ? 'show' : 'hide', shown?.status || 'no player');
-  if (want) showWidget();
-  else hideWidget();
+  if (want && !wanted && fullscreen) {
+    // Fresh: a fullscreen state left from before a pause must not flash the dock
+    screenMode = fullscreen.check({ notify: false }).mode;
+  }
+  wanted = want;
+  const mode = effectiveScreenMode();
+  const docked = mode === 'dock' && dockAllowed();
+  if (process.env.MUSICWIN_DEBUG) {
+    const what = !want ? 'hide' : mode === 'hidden' ? 'hide (game / presentation)' : docked ? 'dock' : 'show';
+    console.log(new Date().toISOString().slice(11, 19), what, shown?.status || 'no player');
+  }
+  if (!want || mode === 'hidden') {
+    hideWidget();
+    dock?.hide();
+  } else if (docked) {
+    hideWidget();
+    dock.show(widgetDisplay());
+  } else {
+    dock?.hide();
+    showWidget();
+  }
 }
 
-let fadeTimer;
-let target = 0;
-function fade(to, done) {
-  clearInterval(fadeTimer);
-  target = to;
-  let o = win.getOpacity();
-  const step = (to - o) / 9;
-  if (Math.abs(to - o) < 0.01) {
-    win.setOpacity(to);
-    done?.();
-    return;
-  }
-  fadeTimer = setInterval(() => {
-    o += step;
-    if ((step > 0 && o >= to) || (step < 0 && o <= to)) {
-      clearInterval(fadeTimer);
-      win.setOpacity(to);
-      done?.();
-      return;
-    }
-    win.setOpacity(o);
-  }, 18);
-}
+const widgetFader = createFader(() => win, { onShow: () => sendGeometry() });
 function showWidget() {
-  if (win.isVisible() && target === 1) return;
-  if (!win.isVisible()) {
-    win.setOpacity(0);
-    win.showInactive();
-    sendGeometry();
-  }
-  fade(1);
+  widgetFader.show();
 }
 function hideWidget() {
-  if (!win.isVisible() || target === 0) return;
-  fade(0, () => win.hide());
+  widgetFader.hide();
 }
+// For the tray: is MusicWin on screen at all (the widget, or the dock over a fullscreen app)?
+const anyShown = () => widgetFader.shown() || !!dock?.shown();
 
 // ---------- window ----------
 
 let win;
 let tray;
+let dock = null; // the round dock over fullscreen apps (dock.js), when Win32 is available
+let fullscreen = null; // the fullscreen watcher (fullscreen.js)
+let screenMode = 'normal'; // what covers the widget's display: 'normal' | 'dock' | 'hidden'
+let wanted = false; // the visibility rules want MusicWin on screen
 
 function sendGeometry() {
   if (!win || win.isDestroyed()) return;
@@ -280,35 +291,11 @@ function fitOnScreen(b) {
   };
 }
 
-// Windows 11 draws a thin light outline around every window: not on the widget
-let dwmSetAttribute;
-function removeWindowBorder(w) {
-  try {
-    if (!dwmSetAttribute) {
-      const koffi = require('koffi');
-      dwmSetAttribute = koffi.load('dwmapi.dll')
-        .func('int __stdcall DwmSetWindowAttribute(intptr_t hwnd, uint32_t attr, _In_ uint32_t *value, uint32_t size)');
-    }
-    const h = w.getNativeWindowHandle();
-    const hwnd = h.length === 8 ? h.readBigInt64LE(0) : BigInt(h.readInt32LE(0));
-    const DWMWA_BORDER_COLOR = 34;
-    const DWMWA_COLOR_NONE = 0xfffffffe;
-    dwmSetAttribute(hwnd, DWMWA_BORDER_COLOR, Uint32Array.of(DWMWA_COLOR_NONE), 4);
-  } catch (err) {
-    console.error('window border', err); // older Windows: nothing to remove
-  }
-}
-
 // Only the app that got the last input (the widget, just clicked) may bring a window to the
 // front: it lends that right to the helper, which brings the player forward
-let allowForeground;
 function lendForeground(pid) {
   try {
-    if (!allowForeground) {
-      const koffi = require('koffi');
-      allowForeground = koffi.load('user32.dll').func('int __stdcall AllowSetForegroundWindow(uint32_t pid)');
-    }
-    allowForeground(pid);
+    win32?.AllowSetForegroundWindow(pid);
   } catch (err) {
     console.error('foreground', err); // the helper falls back on its own
   }
@@ -354,7 +341,7 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
-  removeWindowBorder(win);
+  win32?.removeBorder(win);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.webContents.once('did-finish-load', evaluateVisibility);
 
@@ -393,7 +380,7 @@ function setTheme(theme) {
 }
 
 function sendStrings() {
-  win?.webContents.send('strings', i18n.strings());
+  for (const wc of pages()) wc.send('strings', i18n.strings());
 }
 
 // ---------- menus and tray ----------
@@ -431,7 +418,13 @@ function menuTemplate(fromTray) {
   return [
     ...(ready ? [{ label: t('updateRestart').replace('{v}', ready), click: () => updater.install() }, { type: 'separator' }] : []),
     ...(fromTray
-      ? [win?.isVisible() && target === 1 ? { label: t('hide'), click: hideFromTray } : { label: t('show'), click: showFromTray }, { type: 'separator' }]
+      ? [
+        anyShown()
+          ? { label: t('hide'), click: hideFromTray }
+          // Nothing can show over an exclusive game or a slideshow: say so instead of doing nothing
+          : { label: t('show'), click: showFromTray, enabled: effectiveScreenMode() !== 'hidden' },
+        { type: 'separator' },
+      ]
       : []),
     { label: t('source'), submenu: sourceItems() },
     { type: 'separator' },
@@ -479,6 +472,17 @@ function menuTemplate(fromTray) {
         radio(t('appearMedia'), appearMode() === 'media', () => setAppear('media')),
         radio(t('appearAlways'), appearMode() === 'always', () => setAppear('always')),
       ],
+    },
+    {
+      label: t('dockFullscreen'),
+      type: 'checkbox',
+      checked: config.dockFullscreen !== false,
+      enabled: !!win32,
+      click: (item) => {
+        config.dockFullscreen = item.checked;
+        saveConfig();
+        evaluateVisibility();
+      },
     },
     {
       label: t('includeBrowsers'),
@@ -619,8 +623,8 @@ function hideFromTray() {
   evaluateVisibility();
 }
 
-function showContextMenu() {
-  Menu.buildFromTemplate(menuTemplate(false)).popup({ window: win });
+function showContextMenu(w = win) {
+  Menu.buildFromTemplate(menuTemplate(false)).popup({ window: w });
 }
 
 function updateTray() {
@@ -646,7 +650,7 @@ function onUpdateReady(version) {
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')));
   tray.setToolTip('MusicWin');
-  tray.on('click', () => (win.isVisible() && target === 1 ? hideFromTray() : showFromTray()));
+  tray.on('click', () => (anyShown() ? hideFromTray() : showFromTray()));
   tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate(true))));
 }
 
@@ -667,6 +671,9 @@ async function showAbout() {
 // picture of the widget after a few seconds and quits (own settings folder, nothing else touched)
 const SHOT = !app.isPackaged && process.env.MUSICWIN_SHOT;
 if (SHOT) app.setPath('userData', path.join(app.getPath('temp'), 'musicwin-shot'));
+// Development: MUSICWIN_DOCK=1 shows the dock instead of the widget, as over a fullscreen app
+// (=open keeps its pill open): with MUSICWIN_DEMO and MUSICWIN_SHOT, pictures of the dock
+const DOCK_DEV = !app.isPackaged ? process.env.MUSICWIN_DOCK || '' : '';
 function devShot() {
   config = {
     size: process.env.MUSICWIN_SIZE || 'medium',
@@ -676,7 +683,7 @@ function devShot() {
     ...(process.env.MUSICWIN_LANG ? { lang: process.env.MUSICWIN_LANG } : {}),
   };
   setTimeout(async () => {
-    const target = process.env.MUSICWIN_WELCOME && welcomeWin ? welcomeWin : win;
+    const target = process.env.MUSICWIN_WELCOME && welcomeWin ? welcomeWin : DOCK_DEV && dock?.window() ? dock.window() : win;
     const img = await target.webContents.capturePage();
     fs.writeFileSync(SHOT, img.toPNG());
     app.quit();
@@ -725,16 +732,16 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     ipcMain.on('get-strings', (e) => {
       e.returnValue = i18n.strings();
     });
-    ipcMain.handle('get-state', () => {
-      sentArt = null; // a fresh page has no cover yet
-      return publicState();
+    ipcMain.handle('get-state', (e) => {
+      sentArt.delete(e.sender.id); // a fresh page has no cover yet
+      return publicState(e.sender);
     });
     ipcMain.handle('get-size', () => currentSize());
     ipcMain.handle('get-theme', () => currentTheme());
     ipcMain.handle('get-colors', () => colorsInfo());
     ipcMain.handle('get-clarity', () => clarity());
     ipcMain.on('get-geometry', sendGeometry);
-    ipcMain.on('context-menu', showContextMenu);
+    ipcMain.on('context-menu', (e) => showContextMenu(BrowserWindow.fromWebContents(e.sender) || win));
     ipcMain.handle('welcome-init', () => ({ strings: i18n.strings(), choices: welcomeChoices() }));
     ipcMain.handle('welcome-strings', (_e, lang) => i18n.strings(i18n.LANGS.includes(lang) ? lang : i18n.getLang()));
     ipcMain.handle('welcome-finish', (_e, c) => applyWelcome(c || {}));
@@ -760,7 +767,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
       }
     });
     ipcMain.on('open-source', openSource);
-    ipcMain.on('source-menu', () => Menu.buildFromTemplate(sourceItems()).popup({ window: win }));
+    ipcMain.on('source-menu', (e) => Menu.buildFromTemplate(sourceItems()).popup({ window: BrowserWindow.fromWebContents(e.sender) || win }));
     ipcMain.on('command', (_e, cmd, extra) => {
       if (!shown || !COMMANDS.includes(cmd)) return;
       const msg = { cmd, id: shown.id };
@@ -769,6 +776,8 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
       if (cmd === 'repeat') msg.mode = ['none', 'track', 'list'].includes(extra?.mode) ? extra.mode : 'none';
       media.send(msg);
     });
+    ipcMain.on('dock-interactive', (_e, on) => dock?.interactive(!!on));
+    ipcMain.on('dock-drag', (_e, phase) => dock?.drag(phase));
     nativeTheme.on('updated', () => win?.webContents.send('colors', colorsInfo()));
 
     const wallpaper = createWallpaperWatcher(app.getPath('appData'), () => win?.webContents.send('wallpaper-changed'));
@@ -780,12 +789,50 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
         return null;
       }
     });
-    screen.on('display-metrics-changed', sendGeometry);
+    screen.on('display-metrics-changed', () => {
+      sendGeometry();
+      if (dock?.shown()) dock.setDisplay(widgetDisplay());
+    });
 
     if (!SHOT) updater = createUpdater({ t, onReady: onUpdateReady });
     createTray();
     createWindow();
-    createDesktopKeeper({ getWindow: () => win, isAlwaysOnTop: () => !!config.alwaysOnTop });
+    if (win32) {
+      dock = createDock({
+        win32,
+        openAtStart: DOCK_DEV === 'open',
+        getDockY: () => (Number.isFinite(config.dockY) ? config.dockY : 0.5),
+        setDockY: (y) => {
+          config.dockY = Math.min(Math.max(y, 0), 1);
+          saveConfig();
+        },
+      });
+      if (DOCK_DEV) screenMode = 'dock';
+      else {
+        fullscreen = createFullscreenWatcher({
+          win32,
+          ownPid: process.pid,
+          getWidgetWindow: () => win,
+          // Also when only the display changes: evaluateVisibility moves the dock there
+          onChange: (m) => {
+            screenMode = m.mode;
+            evaluateVisibility();
+          },
+        });
+      }
+    }
+    createDesktopKeeper({
+      win32,
+      getWindow: () => win,
+      isAlwaysOnTop: () => !!config.alwaysOnTop,
+      shouldCheck: () => wanted,
+      // Every 500 ms while MusicWin should be on screen
+      onTick: (n) => {
+        if (n % 2) return;
+        fullscreen?.check();
+        dock?.keepOnTop();
+      },
+    });
     if ((firstRun && !config.setupDone) || process.env.MUSICWIN_WELCOME) openWelcome();
 
     if (SHOT && process.env.MUSICWIN_DEMO) {

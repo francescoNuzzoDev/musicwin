@@ -5,13 +5,10 @@
   let S = window.widget.strings;
   let session = null;
   let state = null;
-  let artUrl = null;
-  let artKey = null; // the cover the session asks for
-  let shownArtKey = null; // the cover on screen
-  let artGone = 0;
-  // Right after a track change the new cover arrives a moment after the title: until then the
-  // last one stays (image, glass and accent), so the widget doesn't flash to the empty look
-  const ART_GRACE_MS = 2000;
+  const cover = window.createCover({
+    images: [$('art')],
+    onCover: (url, brightness) => window.glassTheme.setCover(url, brightness),
+  });
   // Position: the player reports it with a timestamp; in between we count from there
   let base = { position: 0, at: 0, duration: 0, playing: false };
   let dragging = false;
@@ -38,9 +35,7 @@
     if (!s) {
       setText('title', state && !state.helperOk ? S.helperMissing : S.nothingPlaying);
       setText('artist', state && !state.helperOk ? '' : S.nothingHint);
-      clearTimeout(artGone);
-      artKey = shownArtKey = null;
-      setArt(null);
+      cover.clear();
       $('artWrap').removeAttribute('title');
       fitTitle();
       return;
@@ -78,25 +73,7 @@
     $('bar').setAttribute('aria-valuemax', String(Math.round(s.duration)));
     tick();
 
-    if (s.art !== artKey) {
-      artKey = s.art;
-      clearTimeout(artGone);
-      if (s.artUrl) {
-        shownArtKey = artKey;
-        setArt(s.artUrl);
-      } else if (shownArtKey !== artKey) {
-        // No cover yet (or its image still on the way): keep the last one for a moment
-        artGone = setTimeout(() => {
-          if (shownArtKey === artKey) return;
-          shownArtKey = null;
-          setArt(null);
-        }, ART_GRACE_MS);
-      }
-    } else if (s.artUrl) {
-      clearTimeout(artGone);
-      shownArtKey = artKey;
-      setArt(s.artUrl);
-    }
+    cover.show(s);
     fitTitle();
   }
 
@@ -281,86 +258,6 @@
     wakeWave();
   }).observe(body, { attributes: true, attributeFilter: ['class', 'style'] });
   reduceMotion.addEventListener('change', wakeWave);
-
-  // ---------- cover: image, glass behind it, accent color ----------
-
-  function setArt(url) {
-    if (url === artUrl) return;
-    artUrl = url;
-    const img = $('art');
-    if (!url) {
-      img.classList.remove('ready');
-      img.removeAttribute('src');
-      window.glassTheme.setCover(null);
-      resetAccent();
-      return;
-    }
-    const next = new Image();
-    next.onload = () => {
-      if (artUrl !== url) return;
-      img.classList.remove('ready');
-      img.src = url;
-      requestAnimationFrame(() => img.classList.add('ready'));
-      const { accent, brightness } = analyze(next);
-      applyAccent(accent);
-      window.glassTheme.setCover(url, brightness);
-    };
-    next.src = url;
-  }
-
-  const probe = document.createElement('canvas');
-  probe.width = probe.height = 24;
-  const probeCtx = probe.getContext('2d', { willReadFrequently: true });
-
-  // Average luminance (for the glass tint) and the most colorful tone (for the accent)
-  function analyze(img) {
-    probeCtx.clearRect(0, 0, 24, 24);
-    probeCtx.drawImage(img, 0, 0, 24, 24);
-    const px = probeCtx.getImageData(0, 0, 24, 24).data;
-    let lum = 0;
-    let wr = 0, wg = 0, wb = 0, wsum = 0;
-    for (let i = 0; i < px.length; i += 4) {
-      const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
-      lum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      const sat = max === 0 ? 0 : (max - min) / max;
-      const w = sat * sat * max + 0.002;
-      wr += r * w; wg += g * w; wb += b * w; wsum += w;
-    }
-    const n = px.length / 4;
-    return { brightness: Math.min(Math.max((lum / n - 0.2) / 0.6, 0), 1), accent: [wr / wsum, wg / wsum, wb / wsum] };
-  }
-
-  function toHsl([r, g, b]) {
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    if (max === min) return [0, 0, l];
-    const d = max - min;
-    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    let h;
-    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
-    else if (max === g) h = (b - r) / d + 2;
-    else h = (r - g) / d + 4;
-    return [h * 60, s, l];
-  }
-
-  function applyAccent(rgb) {
-    const [h, s] = toHsl(rgb);
-    if (s < 0.12) {
-      resetAccent();
-      return;
-    }
-    const sat = Math.round(Math.min(Math.max(s, 0.45), 0.9) * 100);
-    body.style.setProperty('--accent', `hsl(${Math.round(h)} ${sat}% 72%)`);
-    body.style.setProperty('--accent-dark', `hsl(${Math.round(h)} ${sat}% 38%)`);
-    body.style.setProperty('--accent-glow', `hsl(${Math.round(h)} ${sat}% 60% / 0.45)`);
-  }
-
-  function resetAccent() {
-    body.style.removeProperty('--accent');
-    body.style.removeProperty('--accent-dark');
-    body.style.removeProperty('--accent-glow');
-  }
 
   // ---------- input ----------
 

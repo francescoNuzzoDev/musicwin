@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:">
+  <title>MusicWin</title>
+  <link rel="stylesheet" href="dock.css">
+</head>
+<body class="idle">
+  <!-- Collapsed: a circle cut in half by the screen's edge -->
+  <div class="puck" aria-hidden="true">
+    <svg class="ring" viewBox="0 0 44 44"><circle class="ring-track" cx="22" cy="22" r="20.5"/><circle class="ring-fill" cx="22" cy="22" r="20.5"/></svg>
+    <img class="cover" alt="">
+  </div>
+
+  <!-- Open: a pill with the cover, the title and the controls -->
+  <div class="pill" id="pill">
+    <div class="disc" id="disc">
+      <svg class="ring" viewBox="0 0 44 44"><circle class="ring-track" cx="22" cy="22" r="20.5"/><circle class="ring-fill" cx="22" cy="22" r="20.5"/></svg>
+      <img class="cover" alt="">
+    </div>
+    <div class="text" id="text"></div>
+    <button class="ctl" id="btnPrev">
+      <svg viewBox="0 0 24 24"><g transform="translate(24 0) scale(-1 1)"><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83L15 12.83a1 1 0 0 0 0-1.66L6.55 5.37A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5.5" width="2.5" height="13" rx="1.1"/></g></svg>
+    </button>
+    <button class="ctl play" id="btnPlay">
+      <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      <svg viewBox="0 0 24 24" class="i-pause"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+    </button>
+    <button class="ctl" id="btnNext">
+      <svg viewBox="0 0 24 24"><path d="M5 6.2v11.6a1 1 0 0 0 1.55.83L15 12.83a1 1 0 0 0 0-1.66L6.55 5.37A1 1 0 0 0 5 6.2z"/><rect x="16.5" y="5.5" width="2.5" height="13" rx="1.1"/></svg>
+    </button>
+  </div>
+
+  <script src="cover.js"></script>
+  <script src="dock.js"></script>
+</body>
+</html>
