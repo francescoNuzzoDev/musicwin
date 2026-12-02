@@ -92,11 +92,11 @@
 
   // ---------- open and close ----------
   // While collapsed the window ignores clicks, but Windows still forwards the pointer moves:
-  // close to the circle (whose centre is the window's right edge) the pill opens, and the
-  // window takes clicks while the pointer is on the pill. It closes a moment after it leaves.
+  // close to the circle (8 px from the window's right edge) the pill opens, and the window
+  // takes clicks while the pointer is on the pill. It closes a moment after it leaves.
 
-  const NEAR_PX = 60; // how close to the edge, at the pill's height, opens it
-  const PILL_MARGIN_PX = 8; // the pill sits 8 px from the edge
+  const NEAR_PX = 60; // how close to the edge, at the pill's height, opens it (the circle: 8–52 px)
+  const PILL_MARGIN_PX = 8; // around the pill, the pointer still counts as on it
   const CLOSE_MS = 400;
   const pill = $('pill');
   let isOpen = false;
