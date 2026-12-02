@@ -29,6 +29,16 @@ const configPath = () => path.join(app.getPath('userData'), 'config.json');
 let config = {};
 
 function loadConfig() {
+  // The app was called MusicaWin (settings in %APPDATA%\musicawin): bring them along once
+  const old = path.join(app.getPath('appData'), 'musicawin', 'config.json');
+  if (!SHOT && !fs.existsSync(configPath()) && fs.existsSync(old)) {
+    try {
+      fs.mkdirSync(path.dirname(configPath()), { recursive: true });
+      fs.copyFileSync(old, configPath());
+    } catch (err) {
+      console.error('old settings', err);
+    }
+  }
   try {
     return JSON.parse(fs.readFileSync(configPath(), 'utf8'));
   } catch {
@@ -148,8 +158,8 @@ function onMediaArt({ key, mime, data }) {
 
 function helperPath() {
   return app.isPackaged
-    ? path.join(process.resourcesPath, 'MusicaWin.Media.exe')
-    : path.join(__dirname, '..', 'media-helper', 'bin', 'publish', 'MusicaWin.Media.exe');
+    ? path.join(process.resourcesPath, 'MusicWin.Media.exe')
+    : path.join(__dirname, '..', 'media-helper', 'bin', 'publish', 'MusicWin.Media.exe');
 }
 
 // ---------- showing and hiding by itself ----------
@@ -193,7 +203,7 @@ function evaluateVisibility() {
   clearTimeout(recheckTimer);
   if (rules.recheck) recheckTimer = setTimeout(evaluateVisibility, rules.recheck + 50);
   const want = !userHidden && (forced || rules.visible);
-  if (process.env.MUSICAWIN_DEBUG) console.log(new Date().toISOString().slice(11, 19), want ? 'show' : 'hide', shown?.status || 'no player');
+  if (process.env.MUSICWIN_DEBUG) console.log(new Date().toISOString().slice(11, 19), want ? 'show' : 'hide', shown?.status || 'no player');
   if (want) showWidget();
   else hideWidget();
 }
@@ -526,12 +536,12 @@ function updateTray() {
   if (!tray) return;
   const s = shown;
   const line = s && s.title ? `\n${[s.title, s.artist].filter(Boolean).join(' – ')}` : '';
-  tray.setToolTip(`MusicaWin${line}`.slice(0, 127));
+  tray.setToolTip(`MusicWin${line}`.slice(0, 127));
 }
 
 function createTray() {
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')));
-  tray.setToolTip('MusicaWin');
+  tray.setToolTip('MusicWin');
   tray.on('click', () => (win.isVisible() && target === 1 ? hideFromTray() : showFromTray()));
   tray.on('right-click', () => tray.popUpContextMenu(Menu.buildFromTemplate(menuTemplate(true))));
 }
@@ -539,8 +549,8 @@ function createTray() {
 async function showAbout() {
   await dialog.showMessageBox(win, {
     type: 'info',
-    title: 'MusicaWin',
-    message: `MusicaWin ${app.getVersion()}`,
+    title: 'MusicWin',
+    message: `MusicWin ${app.getVersion()}`,
     detail: 'Francesco Nuzzo',
     buttons: ['OK'],
     noLink: true,
@@ -549,22 +559,22 @@ async function showAbout() {
 
 // ---------- start ----------
 
-// Development: MUSICAWIN_SHOT=<file.png> [MUSICAWIN_SIZE, MUSICAWIN_THEME, MUSICAWIN_COLORS] saves a
+// Development: MUSICWIN_SHOT=<file.png> [MUSICWIN_SIZE, MUSICWIN_THEME, MUSICWIN_COLORS] saves a
 // picture of the widget after a few seconds and quits (own settings folder, nothing else touched)
-const SHOT = !app.isPackaged && process.env.MUSICAWIN_SHOT;
-if (SHOT) app.setPath('userData', path.join(app.getPath('temp'), 'musicawin-shot'));
+const SHOT = !app.isPackaged && process.env.MUSICWIN_SHOT;
+if (SHOT) app.setPath('userData', path.join(app.getPath('temp'), 'musicwin-shot'));
 function devShot() {
   config = {
-    size: process.env.MUSICAWIN_SIZE || 'medium',
-    theme: process.env.MUSICAWIN_THEME || 'cover',
-    colorScheme: process.env.MUSICAWIN_COLORS || 'dark',
+    size: process.env.MUSICWIN_SIZE || 'medium',
+    theme: process.env.MUSICWIN_THEME || 'cover',
+    colorScheme: process.env.MUSICWIN_COLORS || 'dark',
     appear: 'always',
   };
   setTimeout(async () => {
     const img = await win.webContents.capturePage();
     fs.writeFileSync(SHOT, img.toPNG());
     app.quit();
-  }, Number(process.env.MUSICAWIN_WAIT) || 4500);
+  }, Number(process.env.MUSICWIN_WAIT) || 4500);
 }
 
 if (!SHOT && !app.requestSingleInstanceLock()) {
@@ -576,7 +586,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     config = loadConfig();
     if (SHOT) devShot();
     i18n.setLang(config.lang || i18n.detect(app.getLocale()));
-    app.setAppUserModelId('local.musicawin');
+    app.setAppUserModelId('local.musicwin');
 
     ipcMain.on('get-strings', (e) => {
       e.returnValue = i18n.strings();

@@ -10,8 +10,8 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>MusicaWin.Media</AssemblyName>
-    <RootNamespace>MusicaWin.Media</RootNamespace>
+    <AssemblyName>MusicWin.Media</AssemblyName>
+    <RootNamespace>MusicWin.Media</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>

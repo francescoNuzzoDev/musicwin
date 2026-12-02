@@ -1,4 +1,4 @@
-// MusicaWin.Media: the bridge between Windows' media sessions and the Electron app.
+// MusicWin.Media: the bridge between Windows' media sessions and the Electron app.
 //
 // stdout: one JSON object per line
 //   {"type":"state","current":"<id>","sessions":[...]}      whenever something changes
@@ -17,7 +17,7 @@ using Windows.Media;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
-namespace MusicaWin.Media;
+namespace MusicWin.Media;
 
 static class Program
 {
@@ -192,7 +192,7 @@ static class Program
         }
         catch (Exception ex)
         {
-            if (Environment.GetEnvironmentVariable("MUSICAWIN_DEBUG") == "1") Log(ex);
+            if (Environment.GetEnvironmentVariable("MUSICWIN_DEBUG") == "1") Log(ex);
             return null;
         }
     }

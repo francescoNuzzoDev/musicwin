@@ -1,4 +1,4 @@
-# Draws the MusicaWin icons (glassy rounded square with a note) into assets\ and build\
+# Draws the MusicWin icons (glassy rounded square with a note) into assets\ and build\
 #   powershell -ExecutionPolicy Bypass -File build\make-icons.ps1
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path $PSScriptRoot

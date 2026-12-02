@@ -1,4 +1,4 @@
-// Runs MusicaWin.Media.exe (see ../media-helper) and turns its JSON lines into callbacks.
+// Runs MusicWin.Media.exe (see ../media-helper) and turns its JSON lines into callbacks.
 // The helper sees every app that Windows lists in its media flyout: Spotify, browsers,
 // Media Player, VLC, foobar2000, Apple Music... It is restarted if it ever exits.
 const { spawn } = require('child_process');

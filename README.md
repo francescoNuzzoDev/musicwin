@@ -1,4 +1,4 @@
-# MusicaWin
+# MusicWin
 
 Widget musicale in vetro per il desktop di Windows 11.
 
@@ -48,7 +48,7 @@ Trascina il widget per spostarlo (la posizione viene ricordata). Resta sul deskt
 ## Come funziona
 
 ```
-media-helper/   MusicaWin.Media.exe (C#, .NET 10): legge le sessioni multimediali di Windows
+media-helper/   MusicWin.Media.exe (C#, .NET 10): legge le sessioni multimediali di Windows
                 (GlobalSystemMediaTransportControlsSessionManager) e parla JSON su stdin/stdout
 desktop/        app Electron: finestra, menu, vetro, interfaccia
   main.js       finestra, tre dimensioni, scelta del player, comparsa automatica, menu e icona
@@ -67,13 +67,13 @@ Serve il .NET 10 SDK e Node.
 ```
 cd desktop
 npm install
-npm run helper      # compila media-helper\bin\publish\MusicaWin.Media.exe
+npm run helper      # compila media-helper\bin\publish\MusicWin.Media.exe
 npm start           # sviluppo
 npm run dist        # installer e portable in ..\dist (compila anche l'helper)
 
 # immagine del widget, per controllare il layout (non tocca le impostazioni):
-$env:MUSICAWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICAWIN_SIZE="large"; npm start
-# MUSICAWIN_DEBUG=1 scrive nel terminale quando il widget compare / sparisce e gli errori nella lettura delle copertine
+$env:MUSICWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICWIN_SIZE="large"; npm start
+# MUSICWIN_DEBUG=1 scrive nel terminale quando il widget compare / sparisce e gli errori nella lettura delle copertine
 ```
 
-Impostazioni: `%APPDATA%\MusicaWin\config.json`.
+Impostazioni: `%APPDATA%\MusicWin\config.json`.
