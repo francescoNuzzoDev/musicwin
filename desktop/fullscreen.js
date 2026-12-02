@@ -1,21 +1,20 @@
-// Is a fullscreen app covering the widget's display? The decision is a pure function
+// Is a fullscreen or maximised window covering the widget's display? The decision is a pure function
 // (checked by fullscreen.check.js); createFullscreenWatcher reads its inputs through Win32.
 //   'normal'  the widget, as always
-//   'dock'    a fullscreen window covers the widget's display: the round dock instead
+//   'dock'    a fullscreen or maximised window covers the widget's display: the round dock instead
 //   'hidden'  an exclusive Direct3D game or presentation mode: nothing at all
 const QUNS_RUNNING_D3D_FULL_SCREEN = 3;
 const QUNS_PRESENTATION_MODE = 4;
 const NORMAL = Object.freeze({ mode: 'normal', monitor: 0, trackedHwnd: 0 });
 
 const sameRect = (a, b) => a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
-// Exactly its monitor, never "contains": a maximised window overhangs its monitor by its
-// invisible resize border and must not count as fullscreen. (A borderless window maximised
-// with an auto-hiding taskbar does equal its monitor, and counts: a known limit.)
-const coversMonitor = (w) => !!w && !w.minimised && sameRect(w.rect, w.monitorRect);
+// Maximised (it hides the widget just as well), or exactly its monitor: fullscreen. Never
+// "contains" for the latter: a window merely larger than its monitor is neither.
+const coversMonitor = (w) => !!w && !w.minimised && (w.maximised || sameRect(w.rect, w.monitorRect));
 
 /**
  * quns: SHQueryUserNotificationState · fg / tracked: the foreground window and the fullscreen
- * window seen before, as { hwnd, monitor, rect, monitorRect, isShell, isOwn, minimised } or
+ * window seen before, as { hwnd, monitor, rect, monitorRect, isShell, isOwn, minimised, maximised } or
  * null · widgetMonitor: the widget's monitor · previous: the last result
  * isShell: a window of Windows itself (explorer.exe or one of SHELL_HOSTS) · isOwn: MusicWin's
  */
@@ -59,6 +58,9 @@ const SHELL_HOSTS = new Set([
 ]);
 // A process id can be reused by another program: a cached answer is read again after a while
 const SHELL_CACHE_MS = 60 * 1000;
+// File Explorer's folder windows live in explorer.exe too, but they are ordinary windows:
+// maximised, they cover the widget like any other
+const EXPLORER_WINDOW = 'CabinetWClass';
 
 /**
  * win32: from win32.js · ownPid: process.pid (MusicWin's windows belong to the main process)
@@ -71,6 +73,11 @@ function createFullscreenWatcher({ win32, ownPid, getWidgetWindow, onChange }) {
   let shellPid = 0;
 
   const shellHosts = new Map(); // pid -> { shell, at }
+  const nameBuf = Buffer.alloc(512);
+  const className = (hwnd) => {
+    const n = win32.GetClassNameW(hwnd, nameBuf, 256);
+    return n > 0 ? nameBuf.toString('utf16le', 0, n * 2) : '';
+  };
 
   const pidOf = (hwnd) => {
     const out = [0];
@@ -103,8 +110,9 @@ function createFullscreenWatcher({ win32, ownPid, getWidgetWindow, onChange }) {
       rect,
       monitorRect: mi.rcMonitor,
       isOwn: pid === ownPid,
-      isShell: pid !== ownPid && isShellPid(pid),
+      isShell: pid !== ownPid && isShellPid(pid) && className(hwnd) !== EXPLORER_WINDOW,
       minimised: !!win32.IsIconic(hwnd),
+      maximised: !!win32.IsZoomed(hwnd),
     };
   }
 

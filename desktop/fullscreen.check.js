@@ -7,7 +7,7 @@ const SCREEN_A = { left: 0, top: 0, right: 1920, bottom: 1080 };
 const SCREEN_B = { left: 1920, top: 0, right: 4480, bottom: 1440 };
 const SMALL = { left: 200, top: 100, right: 1400, bottom: 900 };
 const MAXIMISED = { left: -8, top: -8, right: 1928, bottom: 1048 };
-const win = (o = {}) => ({ hwnd: 100, monitor: MON_A, rect: SCREEN_A, monitorRect: SCREEN_A, isShell: false, isOwn: false, minimised: false, ...o });
+const win = (o = {}) => ({ hwnd: 100, monitor: MON_A, rect: SCREEN_A, monitorRect: SCREEN_A, isShell: false, isOwn: false, minimised: false, maximised: false, ...o });
 const other = (o = {}) => win({ hwnd: 300, rect: SMALL, ...o });
 const onB = (o = {}) => win({ monitor: MON_B, rect: SCREEN_B, monitorRect: SCREEN_B, ...o });
 const DOCKED = { mode: 'dock', monitor: MON_A, trackedHwnd: 100 };
@@ -19,7 +19,12 @@ const cases = [
   ['packaged app reporting QUNS_APP', { quns: 7, fg: win(), widgetMonitor: MON_A }, 'dock'],
   ['shell says nothing, window is fullscreen', { quns: 5, fg: win(), widgetMonitor: MON_A }, 'dock'],
   ['ordinary window', { quns: 5, fg: other(), widgetMonitor: MON_A }, 'normal'],
-  ['maximised window overhanging its monitor', { quns: 5, fg: win({ rect: MAXIMISED }), widgetMonitor: MON_A }, 'normal'],
+  ['maximised window', { quns: 5, fg: win({ rect: MAXIMISED, maximised: true }), widgetMonitor: MON_A }, { mode: 'dock', trackedHwnd: 100 }],
+  ['window larger than its monitor, not maximised', { quns: 5, fg: win({ rect: MAXIMISED }), widgetMonitor: MON_A }, 'normal'],
+  ['maximised window on another display', { quns: 5, fg: onB({ maximised: true }), widgetMonitor: MON_A }, 'normal'],
+  ['Start menu over a maximised window', { quns: 5, fg: other({ hwnd: 500, isShell: true }), tracked: win({ rect: MAXIMISED, maximised: true }), widgetMonitor: MON_A, previous: DOCKED }, { mode: 'dock', trackedHwnd: 100 }],
+  ['maximised window restored to a smaller size', { quns: 5, fg: win({ rect: SMALL }), tracked: win({ rect: SMALL }), widgetMonitor: MON_A, previous: DOCKED }, 'normal'],
+  ['maximised window minimised', { quns: 5, fg: other({ monitor: MON_B, monitorRect: SCREEN_B }), tracked: win({ rect: MAXIMISED, maximised: true, minimised: true }), widgetMonitor: MON_A, previous: DOCKED }, 'normal'],
   ['fullscreen on another display', { quns: 2, fg: onB(), widgetMonitor: MON_A }, 'normal'],
   ['exclusive Direct3D game', { quns: 3, fg: win(), widgetMonitor: MON_A }, 'hidden'],
   ['presentation mode', { quns: 4, fg: other(), widgetMonitor: MON_A }, 'hidden'],

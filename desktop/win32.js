@@ -28,6 +28,7 @@ function load() {
       GetMonitorInfoW: user32.func('bool __stdcall GetMonitorInfoW(intptr_t hMonitor, _Inout_ MW_MONITORINFO *info)'),
       IsWindow: user32.func('bool __stdcall IsWindow(intptr_t hWnd)'),
       IsIconic: user32.func('bool __stdcall IsIconic(intptr_t hWnd)'),
+      IsZoomed: user32.func('bool __stdcall IsZoomed(intptr_t hWnd)'),
       SetWindowPos: user32.func('bool __stdcall SetWindowPos(intptr_t hWnd, intptr_t after, int x, int y, int cx, int cy, uint32_t flags)'),
       AllowSetForegroundWindow: user32.func('int __stdcall AllowSetForegroundWindow(uint32_t pid)'),
       SHQueryUserNotificationState: shell32.func('int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *state)'),
