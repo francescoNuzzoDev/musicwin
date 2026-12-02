@@ -76,6 +76,9 @@ Body lines at most 64ch.
 - The real widget screenshots (docs/img, demo track and cover) are the only pictures.
 - The hero puts the widget on a drawn Windows desktop (wallpaper colours + taskbar strip), so
   it is seen in place, not floating.
+- The fullscreen section (A4) does the same for the round player: a drawn fullscreen video
+  (`.screen`, dark, 14px radius) with the dock picture on its right edge, where the real one
+  sits. The picture is shown larger than life, as the widget is in the hero, to be readable.
 - No decorative icons. The only glyphs are the download arrow and the right arrow, drawn as
   inline SVG strokes, 1.75px.
 

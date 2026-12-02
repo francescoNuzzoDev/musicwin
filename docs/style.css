@@ -188,6 +188,27 @@ code { font-family: var(--mono); font-size: 0.84em; background: var(--paper); bo
   text-align: right;
 }
 
+/* A drawn fullscreen video, with the round player where it lives: on the screen's right edge
+   (the picture's right side is the edge, as the dock window's is) */
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-3);
+  overflow: hidden;
+  background:
+    radial-gradient(60% 65% at 26% 40%, #4f8a96 0%, transparent 70%),
+    radial-gradient(55% 60% at 74% 76%, #b0643e 0%, transparent 70%),
+    linear-gradient(180deg, #1c2430 0%, #2a2f3b 100%);
+  box-shadow: var(--shot);
+}
+.screen img {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 60%;
+  transform: translateY(-50%);
+}
+
 /* ---------- sections ---------- */
 section { padding: var(--section) 0; border-top: 1px solid var(--rule); }
 section.band { background: var(--paper-2); }
@@ -285,6 +306,7 @@ footer ul { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) va
   .rows li p { grid-column: 2; }
   .sizes { grid-template-columns: 1fr; }
   .sizes figure:last-child { max-width: 240px; }
+  .screen img { width: 82%; }
   .steps li { grid-template-columns: 2.2em 1fr; }
   .steps li::before { font-size: 36px; }
 }
