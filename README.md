@@ -45,6 +45,8 @@ Viene mostrato quello che sta suonando (se sono più d'uno, quello che Windows c
 
 Trascina il widget per spostarlo (la posizione viene ricordata). Resta sul desktop anche con Win+D. Clic destro: sempre in primo piano, avvia con Windows, lingua (italiano / English), riporta nell'angolo.
 
+**Aggiornamenti automatici** (versione installata con il Setup, non la portable): MusicWin controlla le release su GitHub all'avvio e ogni 6 ore, scarica la nuova versione in background e la installa alla chiusura. Quando è pronta arriva una notifica; clic sulla notifica o su *Riavvia e aggiorna* nel menu per aggiornare subito. Clic destro → *Controlla aggiornamenti* per controllare a mano.
+
 ## Come funziona
 
 ```
@@ -70,6 +72,9 @@ npm install
 npm run helper      # compila media-helper\bin\publish\MusicWin.Media.exe
 npm start           # sviluppo
 npm run dist        # installer e portable in ..\dist (compila anche l'helper)
+# release: alza "version" in package.json, npm run dist, poi carica su GitHub
+# MusicWin-Setup-<v>.exe, il suo .blockmap, latest.yml e MusicWin-Portable-<v>.exe
+# (senza latest.yml le versioni installate non vedono l'aggiornamento)
 
 # immagine del widget, per controllare il layout (non tocca le impostazioni):
 $env:MUSICWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICWIN_SIZE="large"; npm start

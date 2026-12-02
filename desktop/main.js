@@ -1,10 +1,11 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, screen, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, screen, dialog, Notification } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const i18n = require('./i18n');
 const { createMedia } = require('./media');
 const { createWallpaperWatcher } = require('./wallpaper');
 const { createDesktopKeeper } = require('./desktop-keeper');
+const { createUpdater } = require('./updater');
 
 const { t } = i18n;
 
@@ -411,7 +412,9 @@ function pinSource(id) {
 
 function menuTemplate(fromTray) {
   const theme = currentTheme();
+  const ready = updater?.readyVersion();
   return [
+    ...(ready ? [{ label: t('updateRestart').replace('{v}', ready), click: () => updater.install() }, { type: 'separator' }] : []),
     ...(fromTray
       ? [win?.isVisible() && target === 1 ? { label: t('hide'), click: hideFromTray } : { label: t('show'), click: showFromTray }, { type: 'separator' }]
       : []),
@@ -497,6 +500,7 @@ function menuTemplate(fromTray) {
     },
     { label: t('resetPos'), click: () => setBounds(fitOnScreen({ ...defaultPosition(), ...SIZES[currentSize()] })) },
     { type: 'separator' },
+    ...(updater?.enabled && !ready ? [{ label: t('checkUpdates'), click: () => updater.check(true) }] : []),
     { label: t('about'), click: showAbout },
     { label: t('quit'), click: () => app.quit() },
   ];
@@ -537,6 +541,19 @@ function updateTray() {
   const s = shown;
   const line = s && s.title ? `\n${[s.title, s.artist].filter(Boolean).join(' – ')}` : '';
   tray.setToolTip(`MusicWin${line}`.slice(0, 127));
+}
+
+let updater;
+
+function onUpdateReady(version) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({
+    title: t('updateReadyTitle'),
+    body: t('updateReadyBody').replace('{v}', version),
+    icon: path.join(__dirname, 'assets', 'icon.png'),
+  });
+  n.on('click', () => updater.install());
+  n.show();
 }
 
 function createTray() {
@@ -640,6 +657,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     });
     screen.on('display-metrics-changed', sendGeometry);
 
+    if (!SHOT) updater = createUpdater({ t, onReady: onUpdateReady });
     createTray();
     createWindow();
     createDesktopKeeper({ getWindow: () => win, isAlwaysOnTop: () => !!config.alwaysOnTop });

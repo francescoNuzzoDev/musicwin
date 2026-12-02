@@ -1,6 +1,6 @@
 {
   "name": "musicwin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MusicWin – widget musicale in vetro per Windows 11",
   "main": "main.js",
   "scripts": {
@@ -11,6 +11,7 @@
   "author": "MusicWin",
   "license": "ISC",
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "koffi": "^2.16.4"
   },
   "devDependencies": {
@@ -31,6 +32,7 @@
       "preload.js",
       "wallpaper.js",
       "desktop-keeper.js",
+      "updater.js",
       "renderer/**/*",
       "assets/**/*",
       "package.json",
@@ -46,8 +48,18 @@
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "build/icon.png"
     },
@@ -61,6 +73,13 @@
     },
     "portable": {
       "artifactName": "MusicWin-Portable-${version}.exe"
-    }
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "francescoNuzzoDev",
+      "repo": "musicwin",
+      "releaseType": "release"
+    },
+    "generateUpdatesFilesForAllChannels": true
   }
 }
