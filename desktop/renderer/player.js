@@ -6,7 +6,12 @@
   let session = null;
   let state = null;
   let artUrl = null;
-  let artKey = null;
+  let artKey = null; // the cover the session asks for
+  let shownArtKey = null; // the cover on screen
+  let artGone = 0;
+  // Right after a track change the new cover arrives a moment after the title: until then the
+  // last one stays (image, glass and accent), so the widget doesn't flash to the empty look
+  const ART_GRACE_MS = 2000;
   // Position: the player reports it with a timestamp; in between we count from there
   let base = { position: 0, at: 0, duration: 0, playing: false };
   let dragging = false;
@@ -33,7 +38,8 @@
     if (!s) {
       setText('title', state && !state.helperOk ? S.helperMissing : S.nothingPlaying);
       setText('artist', state && !state.helperOk ? '' : S.nothingHint);
-      artKey = null;
+      clearTimeout(artGone);
+      artKey = shownArtKey = null;
       setArt(null);
       $('artWrap').removeAttribute('title');
       fitTitle();
@@ -73,10 +79,22 @@
     tick();
 
     if (s.art !== artKey) {
-      // A new cover comes with its image; until it arrives, the placeholder
       artKey = s.art;
-      setArt(s.artUrl);
+      clearTimeout(artGone);
+      if (s.artUrl) {
+        shownArtKey = artKey;
+        setArt(s.artUrl);
+      } else if (shownArtKey !== artKey) {
+        // No cover yet (or its image still on the way): keep the last one for a moment
+        artGone = setTimeout(() => {
+          if (shownArtKey === artKey) return;
+          shownArtKey = null;
+          setArt(null);
+        }, ART_GRACE_MS);
+      }
     } else if (s.artUrl) {
+      clearTimeout(artGone);
+      shownArtKey = artKey;
       setArt(s.artUrl);
     }
     fitTitle();

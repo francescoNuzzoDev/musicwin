@@ -9,6 +9,10 @@
 //   {"cmd":"shuffle","id":"<id>","on":true}  {"cmd":"repeat","id":"<id>","mode":"none"|"track"|"list"}
 //   {"cmd":"focus","id":"<id>"}   brings the player's window (in a browser: its tab) to the front
 // The helper exits when stdin closes (the app quit or crashed).
+//
+// Covers are read by a short-lived copy of this program (MusicWin.Media.exe --art <id>): on some
+// PCs, once a process has opened a session's Thumbnail, Windows keeps handing that process the same
+// media properties forever (the timeline still moves, title and cover stay on the old track).
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -23,8 +27,14 @@ namespace MusicWin.Media;
 static class Program
 {
     const int TickMs = 500;
-    const int ArtAttempts = 8; // the cover often arrives a moment after the title
-    const int ArtRetryEvery = 4; // after that, while it is still missing: every 2 s
+    // After a track change the app may still hand out the previous cover, or none, for a moment:
+    // the cover is read right away, again after 1 s and 3 s, then while it is still missing
+    // every 2 s for a while and every 10 s after that (each read is a process: not every tick)
+    static readonly int[] ArtTicks = [1, 3, 7];
+    const int ArtRetryEvery = 4;
+    const int ArtRetryFor = 40;
+    const int ArtRetryLater = 20;
+    const int ArtTimeoutMs = 8000;
     // A player that hangs (a browser tab closing, an app frozen) can leave a WinRT call
     // pending forever, and with it the whole loop: the title and cover would stay put.
     const int CallTimeoutMs = 3000;
@@ -50,12 +60,14 @@ static class Program
         public string TrackKey = "";
         public string ArtKey = "";
         public int ArtTries;
+        public bool ArtBusy;
     }
 
     static async Task<int> Main(string[] args)
     {
         Console.OutputEncoding = new UTF8Encoding(false);
         Console.InputEncoding = new UTF8Encoding(false);
+        if (args.Length == 2 && args[0] == "--art") return await ArtChild(args[1]);
 
         try
         {
@@ -104,18 +116,12 @@ static class Program
 
     static async Task Refresh()
     {
-        var list = manager.GetSessions();
         var current = manager.GetCurrentSession();
         string? currentId = null;
         var seen = new HashSet<string>();
-        var counts = new Dictionary<string, int>();
 
-        foreach (var s in list)
+        foreach (var (id, aumid, s) in WithIds(manager.GetSessions()))
         {
-            string aumid = s.SourceAppUserModelId ?? "";
-            // Two sessions of the same app (two browser tabs) get #2, #3...
-            counts[aumid] = counts.GetValueOrDefault(aumid) + 1;
-            string id = counts[aumid] == 1 ? aumid : $"{aumid}#{counts[aumid]}";
             seen.Add(id);
             Tracked? t;
             lock (Sessions)
@@ -140,6 +146,22 @@ static class Program
         lastState = state;
         WriteLine(state);
     }
+
+    // Two sessions of the same app (two browser tabs) get #2, #3...
+    static IEnumerable<(string Id, string Aumid, GlobalSystemMediaTransportControlsSession Session)> WithIds(
+        IReadOnlyList<GlobalSystemMediaTransportControlsSession> list)
+    {
+        var counts = new Dictionary<string, int>();
+        foreach (var s in list)
+        {
+            string aumid = s.SourceAppUserModelId ?? "";
+            counts[aumid] = counts.GetValueOrDefault(aumid) + 1;
+            yield return (counts[aumid] == 1 ? aumid : $"{aumid}#{counts[aumid]}", aumid, s);
+        }
+    }
+
+    static string TrackKeyOf(GlobalSystemMediaTransportControlsSessionMediaProperties p) =>
+        $"{p.Title ?? ""}\u0001{p.Artist ?? ""}\u0001{p.AlbumTitle ?? ""}";
 
     static async Task UpdateProperties(Tracked t)
     {
@@ -167,56 +189,141 @@ static class Program
             _ => "unknown",
         };
 
-        string trackKey = $"{t.Title}\u0001{t.Artist}\u0001{t.Album}";
-        if (trackKey != t.TrackKey)
+        string trackKey = TrackKeyOf(p);
+        lock (t)
         {
-            t.TrackKey = trackKey;
-            t.ArtKey = "";
-            t.ArtTries = 0;
+            if (trackKey != t.TrackKey)
+            {
+                t.TrackKey = trackKey;
+                t.ArtKey = "";
+                t.ArtTries = 0;
+            }
+            t.ArtTries++;
+            int n = t.ArtTries;
+            bool missing = t.ArtKey == "";
+            bool due = ArtTicks.Contains(n)
+                || (missing && n % (n <= ArtRetryFor ? ArtRetryEvery : ArtRetryLater) == 0);
+            if (!due || t.ArtBusy) return;
+            t.ArtBusy = true;
         }
-        // Right after a track change the app may still hand out the previous cover, or none:
-        // read it for a few ticks, then, while it is still missing, every few ticks
-        t.ArtTries++;
-        if (t.ArtTries <= ArtAttempts || (t.ArtKey == "" && t.ArtTries % ArtRetryEvery == 0))
-        {
-            string? key = await ReadArt(p.Thumbnail);
-            if (key != null) t.ArtKey = key;
-        }
+        // Never touch p.Thumbnail here: see the note at the top
+        _ = FetchArt(t, trackKey);
     }
 
-    static async Task<string?> ReadArt(IRandomAccessStreamReference? thumb)
+    // Reads the cover through a child process, without holding up the loop
+    static async Task FetchArt(Tracked t, string trackKey)
     {
-        if (thumb == null) return null;
         try
         {
-            using var stream = await Timed(thumb.OpenReadAsync().AsTask());
-            if (stream == null) return null;
-            ulong size = stream.Size;
-            if (size == 0 || size > 8_000_000) return null;
-            using var reader = new DataReader(stream.GetInputStreamAt(0));
-            if (await Timed(reader.LoadAsync((uint)size).AsTask()) != (uint)size) return null;
-            var bytes = new byte[size];
-            reader.ReadBytes(bytes);
-            string key = Convert.ToHexString(SHA1.HashData(bytes))[..16];
-            if (SentArt.Add(key))
+            var psi = new ProcessStartInfo(Environment.ProcessPath!)
             {
-                string b64 = Convert.ToBase64String(bytes);
-                string mime = Mime(bytes);
-                Emit(w =>
-                {
-                    w.WriteString("type", "art");
-                    w.WriteString("key", key);
-                    w.WriteString("mime", mime);
-                    w.WriteString("data", b64);
-                });
+                RedirectStandardInput = true, // not the app's pipe
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+            };
+            psi.ArgumentList.Add("--art");
+            psi.ArgumentList.Add(t.Id);
+            using var proc = Process.Start(psi);
+            if (proc == null) return;
+            proc.StandardInput.Close();
+            var errTask = proc.StandardError.ReadToEndAsync();
+            string? line;
+            try
+            {
+                line = await proc.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromMilliseconds(ArtTimeoutMs));
             }
-            return key;
+            catch (TimeoutException)
+            {
+                Debug("cover read timed out");
+                try { proc.Kill(); } catch { /* already gone */ }
+                return;
+            }
+            string err = (await errTask).Trim();
+            if (err != "") Debug(err);
+            if (string.IsNullOrEmpty(line)) return; // no cover right now
+
+            using var doc = JsonDocument.Parse(line);
+            var root = doc.RootElement;
+            // The track moved on while the cover was being read: that cover is not this track's
+            if (root.GetProperty("track").GetString() != trackKey) return;
+            byte[] bytes = Convert.FromBase64String(root.GetProperty("data").GetString() ?? "");
+            if (bytes.Length == 0) return;
+            string key = Convert.ToHexString(SHA1.HashData(bytes))[..16];
+            lock (SentArt)
+            {
+                if (SentArt.Add(key))
+                {
+                    string mime = Mime(bytes);
+                    Emit(w =>
+                    {
+                        w.WriteString("type", "art");
+                        w.WriteString("key", key);
+                        w.WriteString("mime", mime);
+                        w.WriteBase64String("data", bytes);
+                    });
+                }
+            }
+            lock (t)
+            {
+                if (t.TrackKey == trackKey) t.ArtKey = key;
+            }
+            Wake.Set();
         }
         catch (Exception ex)
         {
             if (Environment.GetEnvironmentVariable("MUSICWIN_DEBUG") == "1") Log(ex);
-            return null;
         }
+        finally
+        {
+            lock (t) t.ArtBusy = false;
+        }
+    }
+
+    // MusicWin.Media.exe --art <id>: prints {"track":"<key>","data":"<base64>"} for that session's
+    // current cover, or nothing when there is none, and exits
+    static async Task<int> ArtChild(string id)
+    {
+        try
+        {
+            var mgr = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            var session = WithIds(mgr.GetSessions()).FirstOrDefault(x => x.Id == id).Session;
+            if (session == null) return 0;
+            var p = await Timed(session.TryGetMediaPropertiesAsync().AsTask());
+            if (p?.Thumbnail == null) return 0;
+            byte[]? bytes = await ReadThumbnail(p.Thumbnail);
+            if (bytes == null) return 0;
+            Emit(w =>
+            {
+                w.WriteString("track", TrackKeyOf(p));
+                w.WriteBase64String("data", bytes);
+            });
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+        }
+        return 0;
+    }
+
+    static async Task<byte[]?> ReadThumbnail(IRandomAccessStreamReference thumb)
+    {
+        using var stream = await Timed(thumb.OpenReadAsync().AsTask());
+        if (stream == null) return null;
+        ulong size = stream.Size;
+        if (size == 0 || size > 8_000_000) return null;
+        using var reader = new DataReader(stream.GetInputStreamAt(0));
+        if (await Timed(reader.LoadAsync((uint)size).AsTask()) != (uint)size) return null;
+        var bytes = new byte[size];
+        reader.ReadBytes(bytes);
+        return bytes;
+    }
+
+    static void Debug(string message)
+    {
+        if (Environment.GetEnvironmentVariable("MUSICWIN_DEBUG") == "1") Console.Error.WriteLine(message);
     }
 
     // The result, or default if the call has not answered in time (it is left to finish on its own)
