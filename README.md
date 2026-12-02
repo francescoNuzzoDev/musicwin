@@ -2,7 +2,7 @@
 
 Widget musicale in vetro per il desktop di Windows 11.
 
-**Sito:** https://francesconuzzodev.github.io/musicwin/ · **Download:** [ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) · [♥ Dona](https://paypal.me/Tcheat)
+**Sito:** https://musicwin.theblackmesa.xyz · **Download:** [ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) · [♥ Dona](https://paypal.me/Tcheat)
 
 Si accende da solo quando parte la musica e mostra copertina, titolo, artista, album, avanzamento e i comandi (precedente, play/pausa, successivo, riproduzione casuale, ripeti, spostarsi nel brano).
 
