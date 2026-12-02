@@ -24,6 +24,11 @@ static class Program
 {
     const int TickMs = 500;
     const int ArtAttempts = 8; // the cover often arrives a moment after the title
+    const int ArtRetryEvery = 4; // after that, while it is still missing: every 2 s
+    // A player that hangs (a browser tab closing, an app frozen) can leave a WinRT call
+    // pending forever, and with it the whole loop: the title and cover would stay put.
+    const int CallTimeoutMs = 3000;
+    const int StallExitMs = 20000; // the loop stuck anyway: exit, the app starts a new helper
 
     static GlobalSystemMediaTransportControlsSessionManager manager = null!;
     static readonly AutoResetEvent Wake = new(false);
@@ -32,6 +37,7 @@ static class Program
     static readonly Dictionary<string, string> AppNames = new();
     static readonly HashSet<string> SentArt = new();
     static string lastState = "";
+    static long lastPass = Environment.TickCount64;
 
     sealed class Tracked
     {
@@ -65,6 +71,19 @@ static class Program
 
         var stdin = new Thread(ReadCommands) { IsBackground = true, Name = "stdin" };
         stdin.Start();
+        var watchdog = new Thread(() =>
+        {
+            while (true)
+            {
+                Thread.Sleep(2000);
+                if (Environment.TickCount64 - Interlocked.Read(ref lastPass) > StallExitMs)
+                {
+                    Console.Error.WriteLine("media loop stalled: restarting");
+                    Environment.Exit(3);
+                }
+            }
+        }) { IsBackground = true, Name = "watchdog" };
+        watchdog.Start();
 
         while (true)
         {
@@ -76,6 +95,7 @@ static class Program
             {
                 Log(ex);
             }
+            Interlocked.Exchange(ref lastPass, Environment.TickCount64);
             Wake.WaitOne(TickMs);
         }
     }
@@ -126,13 +146,13 @@ static class Program
         GlobalSystemMediaTransportControlsSessionMediaProperties? p;
         try
         {
-            p = await t.Session.TryGetMediaPropertiesAsync();
+            p = await Timed(t.Session.TryGetMediaPropertiesAsync().AsTask());
         }
         catch
         {
             return; // the app is closing: keep what we had until the session disappears
         }
-        if (p == null) return;
+        if (p == null) return; // no answer this time: keep what we had, ask again at the next tick
 
         t.Title = p.Title ?? "";
         t.Artist = p.Artist ?? "";
@@ -155,10 +175,10 @@ static class Program
             t.ArtTries = 0;
         }
         // Right after a track change the app may still hand out the previous cover, or none:
-        // read it for a few ticks, then only while it is still missing (for a while)
-        if (t.ArtTries < ArtAttempts || (t.ArtKey == "" && t.ArtTries < ArtAttempts * 5))
+        // read it for a few ticks, then, while it is still missing, every few ticks
+        t.ArtTries++;
+        if (t.ArtTries <= ArtAttempts || (t.ArtKey == "" && t.ArtTries % ArtRetryEvery == 0))
         {
-            t.ArtTries++;
             string? key = await ReadArt(p.Thumbnail);
             if (key != null) t.ArtKey = key;
         }
@@ -169,11 +189,12 @@ static class Program
         if (thumb == null) return null;
         try
         {
-            using var stream = await thumb.OpenReadAsync();
+            using var stream = await Timed(thumb.OpenReadAsync().AsTask());
+            if (stream == null) return null;
             ulong size = stream.Size;
             if (size == 0 || size > 8_000_000) return null;
             using var reader = new DataReader(stream.GetInputStreamAt(0));
-            await reader.LoadAsync((uint)size);
+            if (await Timed(reader.LoadAsync((uint)size).AsTask()) != (uint)size) return null;
             var bytes = new byte[size];
             reader.ReadBytes(bytes);
             string key = Convert.ToHexString(SHA1.HashData(bytes))[..16];
@@ -195,6 +216,21 @@ static class Program
         {
             if (Environment.GetEnvironmentVariable("MUSICWIN_DEBUG") == "1") Log(ex);
             return null;
+        }
+    }
+
+    // The result, or default if the call has not answered in time (it is left to finish on its own)
+    static async Task<T?> Timed<T>(Task<T> task)
+    {
+        try
+        {
+            return await task.WaitAsync(TimeSpan.FromMilliseconds(CallTimeoutMs));
+        }
+        catch (TimeoutException)
+        {
+            if (Environment.GetEnvironmentVariable("MUSICWIN_DEBUG") == "1") Console.Error.WriteLine("media call timed out");
+            _ = task.ContinueWith(r => r.Exception, TaskContinuationOptions.OnlyOnFaulted);
+            return default;
         }
     }
 

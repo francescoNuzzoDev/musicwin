@@ -121,9 +121,14 @@ function pickSession() {
 let sentArt = null;
 function publicState() {
   let artUrl = null;
-  if (shown?.art && shown.art !== sentArt && artCache.has(shown.art)) {
-    artUrl = artCache.get(shown.art);
-    sentArt = shown.art;
+  const art = shown?.art || null;
+  if (art !== sentArt) {
+    // Also a cover gone (null) counts as sent: if the same one comes back, it is sent again
+    if (!art) sentArt = null;
+    else if (artCache.has(art)) {
+      artUrl = artCache.get(art);
+      sentArt = art;
+    }
   }
   return {
     helperOk,
