@@ -124,6 +124,8 @@ h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; letter-spacing: -0.
 code { font: 0.92em "Cascadia Code", Consolas, monospace; background: rgba(255, 255, 255, 0.08); padding: 2px 6px; border-radius: 6px; }
 .note { color: var(--muted); margin-top: 22px; font-size: 15.5px; }
 
+.support { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px 40px; }
+
 /* ---------- privacy page ---------- */
 .doc { padding: 64px 0 88px; }
 .doc .wrap { max-width: 760px; }
