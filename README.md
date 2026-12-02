@@ -1,86 +1,142 @@
-# MusicWin
+<p align="center">
+  <img src="desktop/assets/icon.png" width="96" height="96" alt="MusicWin icon">
+</p>
 
-Widget musicale in vetro per il desktop di Windows 11.
+<h1 align="center">MusicWin</h1>
 
-**Sito:** https://musicwin.theblackmesa.xyz · **Download:** [ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) · [♥ Dona](https://paypal.me/Tcheat)
+<p align="center">
+  <b>The music you're playing, right on your Windows desktop.</b><br>
+  A glass widget with the cover, title and controls of whatever is playing, in Spotify, Apple Music, your browser or any other player.
+</p>
 
-Si accende da solo quando parte la musica e mostra copertina, titolo, artista, album, avanzamento e i comandi (precedente, play/pausa, successivo, riproduzione casuale, ripeti, spostarsi nel brano).
+<p align="center">
+  <a href="https://github.com/francescoNuzzoDev/musicwin/releases/latest"><b>⬇ Download for Windows</b></a> ·
+  <a href="https://musicwin.theblackmesa.xyz">Website</a> ·
+  <a href="https://musicwin.theblackmesa.xyz/en/privacy/">Privacy</a> ·
+  <a href="#italiano">Italiano</a> ·
+  <a href="https://paypal.me/Tcheat">♥ Donate</a>
+</p>
 
-Funziona con **qualsiasi player che compare nel pannello multimediale di Windows** (quello che si apre con i tasti del volume): Spotify, Apple Music, TIDAL, Deezer, Amazon Music, il Lettore multimediale di Windows, VLC, foobar2000, MusicBee, AIMP, YouTube / YouTube Music / SoundCloud nel browser… e quindi anche la **musica scaricata**, se la apri con uno di questi player.
+<p align="center">
+  <a href="https://github.com/francescoNuzzoDev/musicwin/releases/latest"><img src="https://img.shields.io/github/v/release/francescoNuzzoDev/musicwin?label=version&color=17151b" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-17151b" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/price-free-b8325f" alt="Free">
+</p>
 
-## Dimensioni
+<p align="center">
+  <img src="docs/img/large-en.png" height="300" alt="MusicWin, large size: big cover, title, progress bar and controls">
+  &nbsp;
+  <img src="docs/img/medium-en.png" height="125" alt="MusicWin, medium size: cover on the left, title, progress and controls">
+</p>
 
-Clic destro → **Dimensione**:
+## What it does
 
-| | |
-|---|---|
-| **Piccola** (340 × 88) | copertina, titolo, artista, play e successivo; l'avanzamento è una linea sottile sul bordo in basso |
-| **Media** (410 × 168) | copertina a sinistra, app di provenienza, titolo, artista e album, barra con i tempi, tutti i comandi |
-| **Grande** (320 × 474) | copertina grande in alto, testi, barra e comandi sotto |
+MusicWin is a small widget that lives on your desktop and turns on by itself when music starts.
 
-## Temi
+- **Any player** – it shows every app in the Windows media flyout (the one that opens with the volume keys): Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Windows Media Player, VLC, foobar2000, MusicBee, AIMP, YouTube and SoundCloud in the browser. So your downloaded music too.
+- **Every control** – previous, play/pause, next, shuffle, repeat, and a bar you can drag to move through the track.
+- **Three sizes** – small, medium or large, with four themes: glass over the cover, glass over the wallpaper, transparent, opaque. The accent colour comes from the cover.
+- **There when you want it** – only while music plays, while a player is open, or always. It stays on the desktop even with Win+D.
+- **Set up in a minute** – a short setup on first start: language, size, theme, start with Windows.
+- **Updates itself**, in English and Italian.
 
-Clic destro → **Tema**:
+| Small | Medium | Large |
+|:---:|:---:|:---:|
+| <img src="docs/img/small-en.png" width="230" alt="Small size"> | <img src="docs/img/medium-en.png" width="270" alt="Medium size"> | <img src="docs/img/large-en.png" width="150" alt="Large size"> |
+| cover, title, play and next | cover, app, times, every control | big cover, every control |
 
-- **Vetro sulla copertina** (predefinito): dietro al vetro c'è la copertina del brano, sfocata e rifratta ai bordi, come in Apple Music. Senza copertina usa lo sfondo del desktop.
-- **Vetro sullo sfondo**: lo sfondo del desktop sfocato dietro al widget.
-- **Trasparente**: la finestra è davvero trasparente.
-- **Opaco**.
+## Install
 
-Il colore d'accento (barra, equalizzatore, alone del tasto play) viene preso dalla copertina. **Colori** (chiari / scuri / come Windows) e **Trasparenza del vetro** si scelgono dallo stesso menu.
+1. Download **`MusicWin-Setup-x.y.z.exe`** from the [latest release](https://github.com/francescoNuzzoDev/musicwin/releases/latest).
+2. Run it. The app isn't code-signed yet, so Windows may show a SmartScreen warning: click **More info → Run anyway**.
+3. Pick language, size and theme in the setup, then start your music.
 
-## Quando compare
+Prefer not to install? Use **`MusicWin-Portable-x.y.z.exe`** (it doesn't update itself).
 
-Clic destro → **Comparsa**:
+**Tips:** drag the widget to move it · right-click it for size, theme, when it appears, *Always on top*, *Start with Windows* · click the taskbar icon to show or hide it by hand.
 
-- **Solo mentre suona** (predefinito): compare quando parte la musica, sparisce dopo 30 s di pausa o quando chiudi il player.
-- **Quando c'è un player aperto**: resta finché il player ha una sessione aperta, anche in pausa.
-- **Sempre visibile**: senza musica mostra "Nessuna musica in riproduzione".
+Requires Windows 10 (version 2004) or Windows 11.
 
-Clic sull'icona nella barra delle applicazioni mostra o nasconde il widget a mano. **Mostra anche i browser** (attivo) decide se YouTube e simili lo accendono.
+## Privacy
 
-## Più player insieme
+No account, no server, no tracking. MusicWin only reads what Windows already shows in its media flyout, and keeps your settings on your PC. The only connection is the update check on GitHub. [Full privacy policy](https://musicwin.theblackmesa.xyz/en/privacy/).
 
-Viene mostrato quello che sta suonando (se sono più d'uno, quello che Windows considera attivo). Il nome dell'app sopra il titolo è un menu: si può fissare un player; torna automatico quando quel player si chiude.
+## Support MusicWin
 
-## Altro
+MusicWin is free and ad-free. If you enjoy it, you can [**buy me a coffee on PayPal ♥**](https://paypal.me/Tcheat).
 
-Trascina il widget per spostarlo (la posizione viene ricordata). Resta sul desktop anche con Win+D. Clic destro: sempre in primo piano, avvia con Windows, lingua (italiano / English), riporta nell'angolo.
+## Questions and feedback
 
-**Aggiornamenti automatici** (versione installata con il Setup, non la portable): MusicWin controlla le release su GitHub all'avvio e ogni 6 ore, scarica la nuova versione in background e la installa alla chiusura. Quando è pronta arriva una notifica; clic sulla notifica o su *Riavvia e aggiorna* nel menu per aggiornare subito. Clic destro → *Controlla aggiornamenti* per controllare a mano.
+Open an [issue](https://github.com/francescoNuzzoDev/musicwin/issues).
 
-## Come funziona
+---
+
+<a id="italiano"></a>
+
+## Italiano
+
+**MusicWin** porta sul desktop di Windows la musica che stai ascoltando: copertina, titolo e comandi in un widget di vetro, che si accende da solo quando parte un brano.
+
+- **Qualsiasi player** – tutte le app del pannello multimediale di Windows: Spotify, Apple Music, TIDAL, Deezer, Amazon Music, Lettore multimediale, VLC, foobar2000, MusicBee, AIMP, YouTube e SoundCloud nel browser. Quindi anche la musica scaricata.
+- **Tutti i comandi** – precedente, play/pausa, successivo, casuale, ripeti e la barra per spostarsi nel brano.
+- **Tre dimensioni e quattro temi** – il colore d'accento viene dalla copertina.
+- **Compare quando serve** – solo mentre suona, quando c'è un player aperto o sempre. Resta anche con Win+D.
+- **Si configura al primo avvio** e **si aggiorna da solo**.
+
+**Installazione:** scarica **`MusicWin-Setup-x.y.z.exe`** dall'[ultima versione](https://github.com/francescoNuzzoDev/musicwin/releases/latest) e aprilo. Se compare SmartScreen: **Ulteriori informazioni → Esegui comunque**. Preferisci non installare? C'è la versione portable.
+
+**Ti piace?** MusicWin è gratuito e senza pubblicità: puoi [**offrirmi un caffè con PayPal ♥**](https://paypal.me/Tcheat).
+
+**Privacy:** nessun account, nessun server, impostazioni solo sul tuo PC. [Informativa completa](https://musicwin.theblackmesa.xyz/privacy/).
+
+---
+
+## Development
+
+<details>
+<summary><b>How it works</b></summary>
 
 ```
-media-helper/   MusicWin.Media.exe (C#, .NET 10): legge le sessioni multimediali di Windows
-                (GlobalSystemMediaTransportControlsSessionManager) e parla JSON su stdin/stdout
-desktop/        app Electron: finestra, menu, vetro, interfaccia
-  main.js       finestra, tre dimensioni, scelta del player, comparsa automatica, menu e icona
-  media.js      avvia l'helper (e lo riavvia se si chiude), riceve stato e copertine
-  renderer/     index.html · style.css (layout delle tre dimensioni + vetro) ·
-                glass.js (vetro liquido, con la copertina come sfondo) · player.js
-  wallpaper.js       sfondo del desktop · desktop-keeper.js  resta visibile con Win+D
+media-helper/   MusicWin.Media.exe (C#, .NET 10): reads the Windows media sessions
+                (GlobalSystemMediaTransportControlsSessionManager), JSON lines on stdin/stdout
+desktop/        Electron app: window, menus, glass, interface
+  main.js       window, three sizes, player choice, showing/hiding by itself, menus, tray
+  media.js      runs the helper (restarts it if it exits), receives state and covers
+  updater.js    automatic updates from the GitHub releases
+  renderer/     index.html · style.css · glass.js (liquid glass) · player.js
+                welcome.html / .css / .js: the setup on first start
+  wallpaper.js  the desktop wallpaper · desktop-keeper.js: stays visible with Win+D
+docs/           the website (GitHub Pages), with its DESIGN.md
 ```
 
-Protocollo dell'helper: una riga JSON per messaggio. Esce `{"type":"state",...}` a ogni cambiamento (brano, stato, posizione con il suo orario: l'app fa avanzare la barra da sola) e `{"type":"art",...}` una volta per copertina. Entrano comandi come `{"cmd":"toggle","id":"…"}` o `{"cmd":"seek","id":"…","position":83.5}`.
+Helper protocol: one JSON object per line. Out: `{"type":"state",...}` on every change (track, state, position with its timestamp, so the app moves the bar by itself) and `{"type":"art",...}` once per cover. In: commands like `{"cmd":"toggle","id":"…"}` or `{"cmd":"seek","id":"…","position":83.5}`.
 
-## Sviluppo
+</details>
 
-Serve il .NET 10 SDK e Node.
+<details>
+<summary><b>Build and release</b></summary>
 
-```
+Needs the .NET 10 SDK and Node.
+
+```powershell
 cd desktop
 npm install
-npm run helper      # compila media-helper\bin\publish\MusicWin.Media.exe
-npm start           # sviluppo
-npm run dist        # installer e portable in ..\dist (compila anche l'helper)
-# release: alza "version" in package.json, npm run dist, poi carica su GitHub
-# MusicWin-Setup-<v>.exe, il suo .blockmap, latest.yml e MusicWin-Portable-<v>.exe
-# (senza latest.yml le versioni installate non vedono l'aggiornamento)
-
-# immagine del widget, per controllare il layout (non tocca le impostazioni):
-$env:MUSICWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICWIN_SIZE="large"; npm start
-# MUSICWIN_DEBUG=1 scrive nel terminale quando il widget compare / sparisce e gli errori nella lettura delle copertine
+npm run helper      # builds media-helper\bin\publish\MusicWin.Media.exe
+npm start           # development
+npm run dist        # installer and portable in ..\dist (builds the helper too)
 ```
 
-Impostazioni: `%APPDATA%\MusicWin\config.json`.
+**Release:** raise `version` in `desktop/package.json`, run `npm run dist`, then upload to a GitHub release `MusicWin-Setup-<v>.exe`, its `.blockmap`, `latest.yml` and `MusicWin-Portable-<v>.exe`. Without `latest.yml` installed copies don't see the update.
+
+**Pictures of the widget** (own settings folder, nothing else touched):
+
+```powershell
+$env:MUSICWIN_SHOT="$env:TEMP\shot.png"; $env:MUSICWIN_SIZE="large"; npm start
+# MUSICWIN_DEMO=1    an invented track and cover instead of what is playing (used for the website)
+# MUSICWIN_LANG=en   language · MUSICWIN_THEME, MUSICWIN_COLORS · MUSICWIN_WELCOME=1 the setup window
+# MUSICWIN_DEBUG=1   logs when the widget shows / hides and errors reading covers
+```
+
+Settings: `%APPDATA%\musicwin\config.json`.
+
+</details>
