@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+  <title>MusicWin</title>
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <div class="titlebar"><img src="../assets/icon.png" alt="" width="18" height="18"><span>MusicWin</span></div>
+
+  <main id="setup" class="page">
+    <header class="intro">
+      <img class="logo" src="../assets/icon.png" alt="" width="64" height="64">
+      <h1 data-t="wTitle"></h1>
+      <p data-t="wLead"></p>
+    </header>
+
+    <section>
+      <h2 data-t="language"></h2>
+      <div class="seg" role="radiogroup" data-key="lang">
+        <button role="radio" data-value="it" lang="it">Italiano</button>
+        <button role="radio" data-value="en" lang="en">English</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="size"></h2>
+      <div class="cards three" role="radiogroup" data-key="size">
+        <button role="radio" data-value="small" class="card">
+          <span class="pv pv-small"><i class="a"></i><i class="l"></i><i class="p"></i></span>
+          <span data-t="sizeSmall"></span>
+        </button>
+        <button role="radio" data-value="medium" class="card">
+          <span class="pv pv-medium"><i class="a"></i><i class="l"></i><i class="b"></i><i class="p"></i></span>
+          <span data-t="sizeMedium"></span>
+        </button>
+        <button role="radio" data-value="large" class="card">
+          <span class="pv pv-large"><i class="a"></i><i class="l"></i><i class="b"></i><i class="p"></i></span>
+          <span data-t="sizeLarge"></span>
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="theme"></h2>
+      <div class="cards four" role="radiogroup" data-key="theme">
+        <button role="radio" data-value="cover" class="card"><span class="sw sw-cover"></span><span data-t="themeCover"></span></button>
+        <button role="radio" data-value="frosted" class="card"><span class="sw sw-frosted"></span><span data-t="themeFrosted"></span></button>
+        <button role="radio" data-value="clear" class="card"><span class="sw sw-clear"></span><span data-t="themeClear"></span></button>
+        <button role="radio" data-value="dark" class="card"><span class="sw sw-dark"></span><span data-t="themeDark"></span></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="appear"></h2>
+      <div class="list" role="radiogroup" data-key="appear">
+        <button role="radio" data-value="playing" class="row"><span class="dot"></span><span data-t="appearPlaying"></span></button>
+        <button role="radio" data-value="media" class="row"><span class="dot"></span><span data-t="appearMedia"></span></button>
+        <button role="radio" data-value="always" class="row"><span class="dot"></span><span data-t="appearAlways"></span></button>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-t="wBehavior"></h2>
+      <div class="list">
+        <label class="row toggle">
+          <span class="txt"><span data-t="startup"></span><small data-t="wStartupHint"></small></span>
+          <input type="checkbox" data-key="startup"><span class="sw-t" aria-hidden="true"></span>
+        </label>
+        <label class="row toggle">
+          <span class="txt"><span data-t="includeBrowsers"></span><small data-t="wBrowsersHint"></small></span>
+          <input type="checkbox" data-key="includeBrowsers"><span class="sw-t" aria-hidden="true"></span>
+        </label>
+      </div>
+    </section>
+
+    <footer class="actions">
+      <button class="primary" id="start" data-t="wStart"></button>
+    </footer>
+  </main>
+
+  <main id="done" class="page done" hidden>
+    <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 data-t="wDoneTitle"></h1>
+    <p id="doneAppear"></p>
+    <p data-t="wDoneTray"></p>
+    <footer class="actions">
+      <button class="primary" id="close" data-t="wClose"></button>
+    </footer>
+  </main>
+
+  <script src="welcome.js"></script>
+</body>
+</html>

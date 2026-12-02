@@ -502,6 +502,7 @@ function menuTemplate(fromTray) {
     { label: t('resetPos'), click: () => setBounds(fitOnScreen({ ...defaultPosition(), ...SIZES[currentSize()] })) },
     { type: 'separator' },
     ...(updater?.enabled && !ready ? [{ label: t('checkUpdates'), click: () => updater.check(true) }] : []),
+    { label: t('setupAgain'), click: openWelcome },
     { label: t('support'), click: () => shell.openExternal(DONATE_URL) },
     { label: t('about'), click: showAbout },
     { label: t('quit'), click: () => app.quit() },
@@ -521,6 +522,76 @@ function setLang(lang) {
   saveConfig();
   sendStrings();
   update();
+}
+
+// ---------- welcome window: the first choices ----------
+
+let welcomeWin = null;
+let firstRun = false;
+
+function openWelcome() {
+  if (welcomeWin && !welcomeWin.isDestroyed()) {
+    welcomeWin.show();
+    welcomeWin.focus();
+    return;
+  }
+  const { workArea } = screen.getPrimaryDisplay();
+  welcomeWin = new BrowserWindow({
+    width: 560,
+    height: Math.min(800, workArea.height - 40),
+    useContentSize: true,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: 'MusicWin',
+    icon: path.join(__dirname, 'assets', 'icon.png'),
+    backgroundColor: '#120c22',
+    show: false,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#120c22', symbolColor: '#f3effa', height: 40 },
+    webPreferences: {
+      preload: path.join(__dirname, 'welcome-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  welcomeWin.removeMenu();
+  welcomeWin.loadFile(path.join(__dirname, 'renderer', 'welcome.html'));
+  welcomeWin.once('ready-to-show', () => welcomeWin.show());
+  welcomeWin.on('closed', () => {
+    welcomeWin = null;
+    // Closed without choosing: the defaults stay, and it does not come back by itself
+    if (!config.setupDone) {
+      config.setupDone = true;
+      saveConfig();
+    }
+  });
+}
+
+function welcomeChoices() {
+  return {
+    lang: i18n.getLang(),
+    size: currentSize(),
+    theme: currentTheme(),
+    appear: appearMode(),
+    // On the first start the suggestion is yes; later it shows how things are
+    startup: firstRun && !config.setupDone ? true : app.getLoginItemSettings(loginItem()).openAtLogin,
+    includeBrowsers: includeBrowsers(),
+  };
+}
+
+function applyWelcome(c) {
+  if (i18n.LANGS.includes(c.lang) && c.lang !== i18n.getLang()) setLang(c.lang);
+  if (SIZES[c.size] && c.size !== currentSize()) setSize(c.size);
+  if (APPEAR.includes(c.appear)) config.appear = c.appear;
+  config.includeBrowsers = !!c.includeBrowsers;
+  config.setupDone = true;
+  saveConfig();
+  app.setLoginItemSettings({ openAtLogin: !!c.startup, ...loginItem() });
+  if (THEMES.includes(c.theme) && c.theme !== currentTheme()) setTheme(c.theme);
+  // Show the widget once, so the choices can be seen right away
+  update();
+  showFromTray();
 }
 
 function showFromTray() {
@@ -591,7 +662,8 @@ function devShot() {
     ...(process.env.MUSICWIN_LANG ? { lang: process.env.MUSICWIN_LANG } : {}),
   };
   setTimeout(async () => {
-    const img = await win.webContents.capturePage();
+    const target = process.env.MUSICWIN_WELCOME && welcomeWin ? welcomeWin : win;
+    const img = await target.webContents.capturePage();
     fs.writeFileSync(SHOT, img.toPNG());
     app.quit();
   }, Number(process.env.MUSICWIN_WAIT) || 4500);
@@ -631,6 +703,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     config = loadConfig();
+    firstRun = !SHOT && !fs.existsSync(configPath());
     if (SHOT) devShot();
     i18n.setLang(config.lang || i18n.detect(app.getLocale()));
     app.setAppUserModelId('local.musicwin');
@@ -648,6 +721,10 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     ipcMain.handle('get-clarity', () => clarity());
     ipcMain.on('get-geometry', sendGeometry);
     ipcMain.on('context-menu', showContextMenu);
+    ipcMain.handle('welcome-init', () => ({ strings: i18n.strings(), choices: welcomeChoices() }));
+    ipcMain.handle('welcome-strings', (_e, lang) => i18n.strings(i18n.LANGS.includes(lang) ? lang : i18n.getLang()));
+    ipcMain.handle('welcome-finish', (_e, c) => applyWelcome(c || {}));
+    ipcMain.on('welcome-close', () => welcomeWin?.close());
     // Moving the widget: the window keeps its offset from the cursor while the button is down
     let drag = null;
     ipcMain.on('drag', (_e, phase) => {
@@ -691,6 +768,7 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
     createTray();
     createWindow();
     createDesktopKeeper({ getWindow: () => win, isAlwaysOnTop: () => !!config.alwaysOnTop });
+    if ((firstRun && !config.setupDone) || process.env.MUSICWIN_WELCOME) openWelcome();
 
     if (SHOT && process.env.MUSICWIN_DEMO) {
       win.webContents.once('did-finish-load', () => setTimeout(startDemo, 800));

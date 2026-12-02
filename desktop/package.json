@@ -30,6 +30,7 @@
       "media.js",
       "i18n.js",
       "preload.js",
+      "welcome-preload.js",
       "wallpaper.js",
       "desktop-keeper.js",
       "updater.js",

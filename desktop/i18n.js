@@ -42,6 +42,20 @@ const STRINGS = {
     show: 'Mostra',
     hide: 'Nascondi',
     support: 'Sostieni MusicWin ♥',
+    setupAgain: 'Configurazione guidata…',
+    wTitle: 'Benvenuto in MusicWin',
+    wLead: 'Scegli come vuoi il widget. Potrai cambiare tutto in qualsiasi momento con il clic destro.',
+    wLook: 'Aspetto',
+    wBehavior: 'Comportamento',
+    wStartupHint: 'Parte in silenzio e aspetta la musica.',
+    wBrowsersHint: 'YouTube, SoundCloud e gli altri siti.',
+    wStart: 'Inizia',
+    wDoneTitle: 'Tutto pronto',
+    wDonePlaying: 'Il widget compare da solo quando parte la musica e sparisce dopo un po’ di pausa.',
+    wDoneMedia: 'Il widget compare quando apri un player e resta finché lo chiudi.',
+    wDoneAlways: 'Il widget resta sempre sul desktop.',
+    wDoneTray: 'Per mostrarlo o nasconderlo a mano, clic sull’icona di MusicWin nella barra delle applicazioni. Trascinalo per spostarlo, clic destro per le impostazioni.',
+    wClose: 'Chiudi',
     about: 'Informazioni',
     checkUpdates: 'Controlla aggiornamenti',
     updateRestart: 'Riavvia e aggiorna alla {v}',
@@ -93,6 +107,20 @@ const STRINGS = {
     show: 'Show',
     hide: 'Hide',
     support: 'Support MusicWin ♥',
+    setupAgain: 'Setup guide…',
+    wTitle: 'Welcome to MusicWin',
+    wLead: 'Choose how you want the widget. You can change everything at any time with a right click.',
+    wLook: 'Look',
+    wBehavior: 'Behaviour',
+    wStartupHint: 'Starts quietly and waits for music.',
+    wBrowsersHint: 'YouTube, SoundCloud and other sites.',
+    wStart: 'Get started',
+    wDoneTitle: 'All set',
+    wDonePlaying: 'The widget appears by itself when music starts and goes away after a while on pause.',
+    wDoneMedia: 'The widget appears when you open a player and stays until you close it.',
+    wDoneAlways: 'The widget always stays on the desktop.',
+    wDoneTray: 'To show or hide it by hand, click the MusicWin icon in the taskbar. Drag it to move it, right-click it for the settings.',
+    wClose: 'Close',
     about: 'About',
     checkUpdates: 'Check for updates',
     updateRestart: 'Restart to update to {v}',
@@ -112,7 +140,7 @@ const setLang = (l) => {
 };
 const getLang = () => lang;
 const t = (k) => STRINGS[lang][k] ?? STRINGS.en[k] ?? k;
-const strings = () => ({ ...STRINGS.en, ...STRINGS[lang] });
+const strings = (l = lang) => ({ ...STRINGS.en, ...(STRINGS[l] || {}) });
 const detect = (locale) => (/^it/i.test(locale || '') ? 'it' : 'en');
 
 module.exports = { LANGS, setLang, getLang, t, strings, detect };
