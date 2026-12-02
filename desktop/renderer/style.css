@@ -12,12 +12,18 @@
 
 html, body {
   height: 100%;
-  background: var(--bg);
   overflow: hidden;
   font: 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   color: var(--fg);
   user-select: none;
 }
+
+/* The window is see-through: the page is cut to a rounded rectangle, iOS-like, and the
+   cover is rounded to match (its radius = the outer one minus the padding) */
+html { background: transparent; }
+body { --radius: 28px; --art-radius: 14px; clip-path: inset(0 round var(--radius)); }
+body.size-small { --radius: 24px; --art-radius: 12px; }
+body.size-large { --radius: 32px; --art-radius: 16px; }
 
 button { font: inherit; color: inherit; }
 
@@ -28,6 +34,7 @@ button { font: inherit; color: inherit; }
   z-index: 1;
   display: grid;
   overflow: hidden;
+  border-radius: var(--radius);
   background: var(--bg);
   /* Moved by player.js, not with -webkit-app-region: on a drag region Windows keeps the
      right click for itself and the menu would never open */
@@ -39,7 +46,7 @@ button { font: inherit; color: inherit; }
   grid-area: art;
   position: relative;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: var(--art-radius);
   overflow: hidden;
   background: linear-gradient(135deg, rgba(157, 187, 255, 0.35), rgba(247, 118, 142, 0.3));
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
@@ -176,7 +183,6 @@ button { font: inherit; color: inherit; }
   gap: 0 12px;
   padding: 12px 12px 12px 12px;
 }
-.size-small .art-wrap { border-radius: 8px; }
 .size-small .title { font-size: 14px; }
 .size-small .src, .size-small .aux, .size-small #btnPrev, .size-small .time { display: none; }
 .size-small .controls { gap: 0; }
@@ -212,7 +218,7 @@ button { font: inherit; color: inherit; }
   gap: 6px;
   padding: 16px;
 }
-.size-large .art-wrap { border-radius: 12px; margin-bottom: 8px; }
+.size-large .art-wrap { margin-bottom: 8px; }
 .size-large .src {
   grid-area: art;
   align-self: start;
@@ -247,7 +253,6 @@ body.theme-glass {
   --faint: rgba(255, 255, 255, 0.58);
   --line: rgba(255, 255, 255, 0.16);
   --hover: rgba(255, 255, 255, 0.14);
-  background: #22222c; /* shown only if no image can be read */
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 14px rgba(0, 0, 0, 0.22);
 }
 .theme-glass .backdrop {
@@ -263,7 +268,6 @@ body.theme-glass {
 .theme-glass .backdrop.on-cover { filter: url(#liquid) blur(26px) saturate(1.5); transform: scale(1.15); }
 
 .theme-glass .panel {
-  border-radius: 8px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.06)),
     rgba(16, 16, 26, var(--glass-tint, 0.15));
@@ -297,7 +301,6 @@ body.theme-glass {
 html.clear,
 body.theme-clear { background: transparent; }
 .theme-clear .backdrop { display: none; }
-.theme-clear .panel { border-radius: 12px; }
 .theme-clear { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 10px rgba(0, 0, 0, 0.35); }
 
 /* ===================== Light colors ===================== */
@@ -320,7 +323,6 @@ body.theme-glass.light {
   --faint: rgba(20, 20, 30, 0.55);
   --line: rgba(0, 0, 0, 0.12);
   --hover: rgba(0, 0, 0, 0.07);
-  background: #e8e8ef;
   text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
 }
 .theme-glass.light .panel {

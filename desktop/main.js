@@ -58,7 +58,6 @@ const colorScheme = () => (COLOR_SCHEMES.includes(config.colorScheme) ? config.c
 const appearMode = () => (APPEAR.includes(config.appear) ? config.appear : 'playing');
 const clarity = () => (Number.isFinite(config.glassClarity) ? config.glassClarity : 85);
 const includeBrowsers = () => config.includeBrowsers !== false;
-const isLight = () => colorScheme() === 'light' || (colorScheme() === 'auto' && !nativeTheme.shouldUseDarkColors);
 const colorsInfo = () => ({ scheme: colorScheme(), systemDark: nativeTheme.shouldUseDarkColors });
 
 // ---------- media sessions ----------
@@ -328,14 +327,15 @@ function createWindow() {
   const { width, height } = SIZES[currentSize()];
   const pos = config.position || defaultPosition();
   const bounds = fitOnScreen({ x: pos.x, y: pos.y, width, height });
-  const clear = currentTheme() === 'clear';
+  // See-through window: the page draws the large, iOS-like rounded corners itself
+  // (Windows rounds windows by a fixed 8 px, and only that)
   win = new BrowserWindow({
     ...bounds,
     frame: false,
-    transparent: clear,
-    backgroundColor: clear ? '#00000000' : isLight() ? '#f6f6f9' : '#18181e',
-    roundedCorners: !clear,
-    hasShadow: !clear,
+    transparent: true,
+    backgroundColor: '#00000000',
+    roundedCorners: false,
+    hasShadow: false,
     resizable: false,
     maximizable: false,
     minimizable: false,
@@ -371,16 +371,6 @@ function createWindow() {
   });
 }
 
-function recreateWindow() {
-  const old = win;
-  const [x, y] = old.getPosition();
-  config.position = { x, y };
-  saveConfig();
-  target = 0;
-  createWindow();
-  old.destroy();
-}
-
 function setSize(size) {
   if (!SIZES[size]) return;
   config.size = size;
@@ -392,12 +382,9 @@ function setSize(size) {
 
 function setTheme(theme) {
   if (!THEMES.includes(theme)) return;
-  const wasClear = currentTheme() === 'clear';
   config.theme = theme;
   saveConfig();
-  // Transparency can only be chosen when a window is created
-  if (wasClear !== (theme === 'clear')) recreateWindow();
-  else win.webContents.send('theme', theme);
+  win.webContents.send('theme', theme);
 }
 
 function sendStrings() {
@@ -756,7 +743,10 @@ if (!SHOT && !app.requestSingleInstanceLock()) {
         const [x, y] = win.getPosition();
         drag = { dx: cursor.x - x, dy: cursor.y - y };
       } else if (drag && phase === 'move') {
-        win.setPosition(cursor.x - drag.dx, cursor.y - drag.dy);
+        // With the size given every time: on a scaled display setPosition alone lets Windows
+        // round the size up, and the widget grows a pixel at each move while the button is held
+        const { width, height } = SIZES[currentSize()];
+        win.setBounds({ x: cursor.x - drag.dx, y: cursor.y - drag.dy, width, height });
       } else if (drag && phase === 'end') {
         drag = null;
         const [x, y] = win.getPosition();
